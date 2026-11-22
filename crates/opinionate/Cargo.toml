@@ -1,0 +1,10 @@
+[package]
+description = "Library behind cargo-opinionate, an opinionated linter for rust."
+edition.workspace = true
+license.workspace = true
+name = "opinionate"
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+[lints]
+workspace = true

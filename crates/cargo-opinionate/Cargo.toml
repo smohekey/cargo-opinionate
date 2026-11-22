@@ -1,0 +1,15 @@
+[package]
+categories = ["command-line-utilities", "development-tools::cargo-plugins"]
+description = "An opinionated linter for rust."
+edition.workspace = true
+license.workspace = true
+name = "cargo-opinionate"
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+opinionate.workspace = true
