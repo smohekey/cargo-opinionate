@@ -1,0 +1,71 @@
+warning[house::workspace-dependencies]: `anyhow` is declared here instead of taken from `[workspace.dependencies]`
+  --> crates/a/Cargo.toml:11:1
+   |
+11 | anyhow = "1.0" # as the workspace has it
+   | ^^^^^^^^^^^^^^
+   |
+help: take `anyhow` from the workspace
+   |
+11 - anyhow = "1.0" # as the workspace has it
+11 + anyhow.workspace = true # as the workspace has it
+   |
+
+warning[house::workspace-dependencies]: `serde` is declared here instead of taken from `[workspace.dependencies]`
+  --> crates/a/Cargo.toml:12:1
+   |
+12 | serde = { version = "1.0", features = ["derive", "rc"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: take `serde` from the workspace
+   |
+12 - serde = { version = "1.0", features = ["derive", "rc"] }
+12 + serde = { workspace = true, features = ["rc"] }
+   |
+
+warning[house::workspace-dependencies]: `toml` isn't in `[workspace.dependencies]`
+  --> crates/a/Cargo.toml:13:1
+   |
+13 | toml = "0.9"
+   | ^^^^^^^^^^^^
+   |
+help: move `toml` to `[workspace.dependencies]`
+  --> Cargo.toml:12:1
+   |
+12 + toml = "0.9"
+   |
+   |
+13 - toml = "0.9"
+13 + toml.workspace = true
+   |
+
+warning[house::workspace-dependencies]: `libc` isn't in `[workspace.dependencies]`
+  --> crates/a/Cargo.toml:16:1
+   |
+16 | libc = { version = "0.2", default-features = false }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: move `libc` to `[workspace.dependencies]`
+  --> Cargo.toml:11:1
+   |
+11 + libc = { version = "0.2", default-features = false }
+   |
+   |
+16 - libc = { version = "0.2", default-features = false }
+16 + libc.workspace = true
+   |
+
+warning[house::workspace-dependencies]: `serde` is declared here instead of taken from `[workspace.dependencies]`
+  --> crates/a/Cargo.toml:19:1
+   |
+19 | serde = { version = "1.0.200" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `version` is "1.0.200" here, but "1.0" in the workspace
+   = note: the workspace also enables `derive`
+help: take `serde` from the workspace (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+   |
+19 - serde = { version = "1.0.200" }
+19 + serde.workspace = true
+   |
+
+warning: 5 warnings; `cargo opinionate fix` can fix 4, and 1 more with `--unsafe-fixes`

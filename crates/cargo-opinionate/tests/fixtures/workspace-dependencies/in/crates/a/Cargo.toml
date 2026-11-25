@@ -1,0 +1,19 @@
+[package]
+name = "a"
+edition.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Errors at the edges.
+anyhow = "1.0" # as the workspace has it
+serde = { version = "1.0", features = ["derive", "rc"] }
+toml = "0.9"
+
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2", default-features = false }
+
+[dev-dependencies]
+serde = { version = "1.0.200" }

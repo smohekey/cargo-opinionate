@@ -1,0 +1,705 @@
+//! `cargo opinionate`, run end to end on fixture workspaces.
+//!
+//! Each fixture in `tests/fixtures/<case>/in` is copied to a temporary folder and checked and fixed
+//! there. The expected results sit beside it: `check.stderr`; `fix.stderr` and the TOML files after
+//! `fix` in `safe/`; and `fix-unsafe.stderr` and the files after `fix --unsafe-fixes` in `unsafe/`.
+//! Run with `SNAPSHOTS=overwrite` to update them, and review the diff.
+
+use std::{
+	fs,
+	path::{Path, PathBuf},
+	process::Command as StdCommand,
+};
+
+use snapbox::{Assert, Data, Redactions, cmd::Command, dir::DirRoot, str};
+
+const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
+
+fn assert() -> Assert {
+	Assert::new().action_env(snapbox::assert::DEFAULT_ACTION_ENV)
+}
+
+/// A temporary copy of fixture `case`.
+fn workspace(case: &str) -> DirRoot {
+	let template = Path::new(FIXTURES).join(case).join("in");
+	DirRoot::mutable_temp()
+		.unwrap()
+		.with_template(&template)
+		.unwrap()
+}
+
+fn root(dir: &DirRoot) -> &Path {
+	dir.path().unwrap()
+}
+
+/// `cargo opinionate <args>` in `dir`, without the machine's git config, with `dir` shown as
+/// `[ROOT]` in what's compared.
+fn opinionate(dir: &Path, args: &[&str]) -> Command {
+	let mut redactions = Redactions::new();
+	redactions.insert("[ROOT]", dir.to_path_buf()).unwrap();
+	Command::new(snapbox::cargo_bin!("cargo-opinionate"))
+		.with_assert(assert().redact_with(redactions))
+		.arg("opinionate")
+		.args(args)
+		.current_dir(dir)
+		.env("NO_COLOR", "1")
+		.env("GIT_CONFIG_NOSYSTEM", "1")
+		.env("GIT_CONFIG_GLOBAL", "/dev/null")
+}
+
+fn expected(case: &str, name: &str) -> Data {
+	Data::read_from(&Path::new(FIXTURES).join(case).join(name), None)
+}
+
+/// Compare every TOML file in `dir` with its snapshot in `<case>/<snapshot>/`.
+fn assert_files(case: &str, snapshot: &str, dir: &Path) {
+	for file in toml_files(dir) {
+		let relative = file.strip_prefix(dir).unwrap();
+		assert().eq(
+			fs::read_to_string(&file).unwrap(),
+			expected(case, &format!("{snapshot}/{}", relative.display())),
+		);
+	}
+}
+
+fn toml_files(dir: &Path) -> Vec<PathBuf> {
+	let mut files = Vec::new();
+	for entry in fs::read_dir(dir).unwrap() {
+		let path = entry.unwrap().path();
+		if path.is_dir() {
+			if path.file_name().is_some_and(|name| name != "target") {
+				files.extend(toml_files(&path));
+			}
+		} else if path
+			.extension()
+			.is_some_and(|extension| extension == "toml")
+		{
+			files.push(path);
+		}
+	}
+	files.sort();
+	files
+}
+
+/// Check fixture `case`, fix a copy safely and another with unsafe fixes too, and compare each
+/// result with its snapshots.
+fn rule_case(case: &str) {
+	let dir = workspace(case);
+	opinionate(root(&dir), &["check"])
+		.assert()
+		.success()
+		.stderr_eq(expected(case, "check.stderr"));
+	opinionate(root(&dir), &["fix", "--allow-no-vcs"])
+		.assert()
+		.success()
+		.stderr_eq(expected(case, "fix.stderr"));
+	assert_files(case, "safe", root(&dir));
+
+	let dir = workspace(case);
+	opinionate(root(&dir), &["fix", "--allow-no-vcs", "--unsafe-fixes"])
+		.assert()
+		.success()
+		.stderr_eq(expected(case, "fix-unsafe.stderr"));
+	assert_files(case, "unsafe", root(&dir));
+}
+
+#[test]
+fn a_clean_workspace_has_nothing_to_report() {
+	let dir = workspace("clean");
+	opinionate(root(&dir), &["check"])
+		.assert()
+		.success()
+		.stdout_eq("")
+		.stderr_eq("");
+}
+
+#[test]
+fn inherit_workspace_package() {
+	rule_case("inherit-workspace-package");
+}
+
+#[test]
+fn workspace_lints() {
+	rule_case("workspace-lints");
+}
+
+#[test]
+fn workspace_dependencies() {
+	rule_case("workspace-dependencies");
+}
+
+#[test]
+fn versioned_internal_dependencies() {
+	rule_case("versioned-internal-dependencies");
+}
+
+#[test]
+fn required_clippy_lints() {
+	rule_case("required-clippy-lints");
+}
+
+#[test]
+fn inherit_workspace_package_paths() {
+	rule_case("inherit-paths");
+}
+
+#[test]
+fn rules_lists_every_rule_with_its_level() {
+	let dir = workspace("versioned-internal-dependencies");
+	opinionate(root(&dir), &["rules"])
+		.assert()
+		.success()
+		.stdout_eq(str![[r#"
+house::inherit-workspace-package        warn   Members inherit each field [workspace.package] defines, instead of setting or omitting it.
+house::workspace-lints                  warn   Members take the workspace's lints with `[lints] workspace = true`.
+house::workspace-dependencies           allow (default warn)  Members take each dependency from [workspace.dependencies] with `dep.workspace = true`.
+house::versioned-internal-dependencies  warn   A path dependency on a workspace member also states the member's version.
+house::required-clippy-lints            warn   The workspace enables the clippy lints that check house conventions, and bans #[async_trait].
+
+"#]]);
+}
+
+#[test]
+fn a_rule_at_deny_fails_the_check() {
+	let dir = workspace("inherit-workspace-package");
+	fs::write(
+		root(&dir).join("opinionate.toml"),
+		"[rules]\n\"house::inherit-workspace-package\" = \"deny\"\n",
+	)
+	.unwrap();
+	opinionate(root(&dir), &["check"])
+		.assert()
+		.code(1)
+		.stderr_eq(expected("inherit-workspace-package", "deny.stderr"));
+}
+
+#[test]
+fn a_rule_at_allow_does_not_run() {
+	let dir = workspace("inherit-workspace-package");
+	fs::write(
+		root(&dir).join("opinionate.toml"),
+		"[rules]\n\"house::inherit-workspace-package\" = \"allow\"\n",
+	)
+	.unwrap();
+	opinionate(root(&dir), &["check"])
+		.assert()
+		.success()
+		.stderr_eq("");
+}
+
+#[test]
+fn an_exception_that_matches_nothing_is_reported() {
+	let dir = workspace("clean");
+	fs::write(
+		root(&dir).join("opinionate.toml"),
+		"[[exceptions]]\nrule = \"house::workspace-lints\"\npackage = \"a\"\nreason = \"Once needed its own lints.\"\n",
+	)
+	.unwrap();
+	opinionate(root(&dir), &["check"])
+		.assert()
+		.success()
+		.stderr_eq(str![[r#"
+warning: the exception to `house::workspace-lints` for `a` matched nothing
+ --> opinionate.toml:1:1
+  |
+1 | [[exceptions]]
+  | ^^^^^^^^^^^^^^
+  |
+  = note: its reason: Once needed its own lints.
+  = help: remove it if it's no longer needed
+
+
+"#]]);
+}
+
+#[test]
+fn config_mistakes_are_errors() {
+	let cases = [
+		(
+			"[rules]\n\"house::no-such-rule\" = \"deny\"\n",
+			str![[r#"
+error: unknown rule `house::no-such-rule`: `cargo opinionate rules` lists the rules there are
+ --> opinionate.toml:2:1
+  |
+2 | "house::no-such-rule" = "deny"
+  | ^^^^^^^^^^^^^^^^^^^^^
+
+"#]],
+		),
+		(
+			"[rules]\n\"house::workspace-lints\" = \"loud\"\n",
+			str![[r#"
+error: `loud` isn't a level: use allow, warn or deny
+ --> opinionate.toml:2:28
+  |
+2 | "house::workspace-lints" = "loud"
+  |                            ^^^^^^
+
+"#]],
+		),
+		(
+			"[[exceptions]]\nrule = \"house::workspace-lints\"\npackage = \"a\"\n",
+			str![[r#"
+error: an exception needs a `reason` saying why it's deliberate
+ --> opinionate.toml:1:1
+  |
+1 | [[exceptions]]
+  | ^^^^^^^^^^^^^^
+
+"#]],
+		),
+		(
+			"[levels]\n",
+			str![[r#"
+error: unknown key `levels`: opinionate.toml has `rules` and `exceptions`
+ --> opinionate.toml:1:2
+  |
+1 | [levels]
+  |  ^^^^^^
+
+"#]],
+		),
+	];
+	for (config, expected) in cases {
+		let dir = workspace("clean");
+		fs::write(root(&dir).join("opinionate.toml"), config).unwrap();
+		opinionate(root(&dir), &["check"])
+			.assert()
+			.code(2)
+			.stderr_eq(expected);
+	}
+}
+
+#[test]
+fn json_output_is_rustc_diagnostics() {
+	let dir = workspace("workspace-dependencies");
+	let output = opinionate(root(&dir), &["check", "--message-format", "json"])
+		.output()
+		.unwrap();
+	assert!(output.status.success());
+	assert!(output.stderr.is_empty(), "JSON mode writes only JSON");
+	let diagnostics: Vec<cargo_metadata::diagnostic::Diagnostic> = String::from_utf8(output.stdout)
+		.unwrap()
+		.lines()
+		.map(|line| serde_json::from_str(line).unwrap())
+		.collect();
+	assert_eq!(diagnostics.len(), 5);
+	for diagnostic in &diagnostics {
+		let code = diagnostic.code.as_ref().unwrap();
+		assert_eq!(code.code, "house::workspace-dependencies");
+		assert!(
+			diagnostic.spans[0]
+				.file_name
+				.ends_with("crates/a/Cargo.toml")
+		);
+		let suggestion = diagnostic
+			.children
+			.iter()
+			.flat_map(|child| &child.spans)
+			.find(|span| span.suggested_replacement.is_some());
+		assert!(suggestion.is_some(), "each finding here has a fix");
+	}
+}
+
+/// Run git in `dir`, without the machine's config.
+fn git(dir: &Path, args: &[&str]) {
+	let status = StdCommand::new("git")
+		.args([
+			"-c",
+			"user.name=Test",
+			"-c",
+			"user.email=test@example.com",
+			"-c",
+			"commit.gpgsign=false",
+			"-c",
+			"init.defaultBranch=main",
+		])
+		.args(args)
+		.current_dir(dir)
+		.env("GIT_CONFIG_NOSYSTEM", "1")
+		.env("GIT_CONFIG_GLOBAL", "/dev/null")
+		.status()
+		.unwrap();
+	assert!(status.success(), "git {args:?} failed");
+}
+
+/// A copy of fixture `case`, committed to a new git repository.
+fn committed(case: &str) -> DirRoot {
+	let dir = workspace(case);
+	git(root(&dir), &["init", "-q"]);
+	git(root(&dir), &["add", "-A"]);
+	git(root(&dir), &["commit", "-q", "-m", "fixture"]);
+	dir
+}
+
+fn manifest_of_a(dir: &DirRoot) -> String {
+	fs::read_to_string(root(dir).join("crates/a/Cargo.toml")).unwrap()
+}
+
+#[test]
+fn fix_refuses_a_workspace_outside_version_control() {
+	let dir = workspace("inherit-workspace-package");
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: no git repository holds the workspace at [ROOT]
+ |
+ = note: `fix` rewrites files, so it wants them in version control first; pass `--allow-no-vcs` to fix anyway
+
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+}
+
+#[test]
+fn fix_writes_to_a_clean_work_tree() {
+	let dir = committed("inherit-workspace-package");
+	opinionate(root(&dir), &["fix"]).assert().success();
+	assert!(manifest_of_a(&dir).contains("edition.workspace = true"));
+}
+
+#[test]
+fn fix_refuses_a_work_tree_with_changes() {
+	let dir = committed("inherit-workspace-package");
+	fs::write(root(&dir).join("crates/b/src/lib.rs"), "// changed\n").unwrap();
+	fs::write(root(&dir).join("notes.txt"), "new\n").unwrap();
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: the work tree has uncommitted changes
+ |
+ = note: `fix` rewrites files, so it wants the work tree clean first; commit or stash the changes, or pass `--allow-dirty` to fix anyway
+ = note: changed:  M crates/b/src/lib.rs
+ = note: changed: ?? notes.txt
+
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+	opinionate(root(&dir), &["fix", "--allow-dirty"])
+		.assert()
+		.success();
+	assert!(manifest_of_a(&dir).contains("edition.workspace = true"));
+}
+
+#[test]
+fn rules_reports_a_workspace_that_fails_to_load() {
+	let dir = workspace("clean");
+	fs::write(
+		root(&dir).join("Cargo.toml"),
+		"[workspace]\nmembers = [\"missing\"]\nresolver = \"3\"\n",
+	)
+	.unwrap();
+	opinionate(root(&dir), &["rules"])
+		.assert()
+		.code(2)
+		.stdout_eq("")
+		.stderr_eq(str![[r#"
+error: couldn't load the workspace
+...
+"#]]);
+}
+
+#[test]
+fn rules_outside_a_workspace_lists_the_defaults() {
+	let dir = DirRoot::mutable_temp().unwrap();
+	opinionate(root(&dir), &["rules"])
+		.assert()
+		.success()
+		.stdout_eq(str![[r#"
+house::inherit-workspace-package        warn   Members inherit each field [workspace.package] defines, instead of setting or omitting it.
+...
+"#]]);
+}
+
+/// A workspace in `top/outer` whose one member, `member`, is a git submodule: `sub`, or with
+/// `nested`, `sub/inner`, a submodule of the submodule `sub`. All committed, and checked out as
+/// `git submodule update --init --recursive` leaves them. Returns the workspace root and the
+/// member's manifest.
+fn workspace_in_submodule(top: &Path, nested: bool) -> (PathBuf, PathBuf) {
+	let package = top.join("package-origin");
+	fs::create_dir_all(package.join("src")).unwrap();
+	fs::write(
+		package.join("Cargo.toml"),
+		"[package]\nname = \"member\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+	)
+	.unwrap();
+	fs::write(package.join("src/lib.rs"), "").unwrap();
+	git(&package, &["init", "-q"]);
+	git(&package, &["add", "-A"]);
+	git(&package, &["commit", "-q", "-m", "member"]);
+	let add = |dir: &Path, url: &str, path: &str| {
+		git(
+			dir,
+			&[
+				"-c",
+				"protocol.file.allow=always",
+				"submodule",
+				"add",
+				"-q",
+				url,
+				path,
+			],
+		);
+	};
+	let (origin, member) = if nested {
+		let sub = top.join("sub-origin");
+		fs::create_dir_all(&sub).unwrap();
+		fs::write(sub.join("README"), "sub\n").unwrap();
+		git(&sub, &["init", "-q"]);
+		add(&sub, "../package-origin", "inner");
+		git(&sub, &["add", "-A"]);
+		git(&sub, &["commit", "-q", "-m", "sub"]);
+		("../sub-origin", "sub/inner")
+	} else {
+		("../package-origin", "sub")
+	};
+	let outer = top.join("outer");
+	fs::create_dir_all(&outer).unwrap();
+	fs::write(
+		outer.join("Cargo.toml"),
+		format!(
+			"[workspace]\nmembers = [\"{member}\"]\nresolver = \"3\"\n\n[workspace.package]\nedition = \"2024\"\n"
+		),
+	)
+	.unwrap();
+	git(&outer, &["init", "-q"]);
+	add(&outer, origin, "sub");
+	git(
+		&outer,
+		&[
+			"-c",
+			"protocol.file.allow=always",
+			"submodule",
+			"update",
+			"-q",
+			"--init",
+			"--recursive",
+		],
+	);
+	git(&outer, &["add", "-A"]);
+	git(&outer, &["commit", "-q", "-m", "outer"]);
+	let manifest = outer.join(member).join("Cargo.toml");
+	(outer, manifest)
+}
+
+fn fixed(manifest: &Path) -> bool {
+	fs::read_to_string(manifest)
+		.unwrap()
+		.contains("edition.workspace = true")
+}
+
+#[test]
+fn fix_writes_to_a_member_in_a_clean_git_submodule() {
+	for nested in [false, true] {
+		let dir = DirRoot::mutable_temp().unwrap();
+		let (outer, manifest) = workspace_in_submodule(root(&dir), nested);
+		opinionate(&outer, &["fix"]).assert().success();
+		assert!(fixed(&manifest), "nested: {nested}");
+	}
+}
+
+#[test]
+fn fix_refuses_a_member_in_a_dirty_git_submodule() {
+	for nested in [false, true] {
+		for (what, file) in [("modified", "src/lib.rs"), ("untracked", "notes.txt")] {
+			let dir = DirRoot::mutable_temp().unwrap();
+			let (outer, manifest) = workspace_in_submodule(root(&dir), nested);
+			// The submodule's content shows as `sub` changed, however deep it is, as in git.
+			fs::write(manifest.with_file_name(file), "// draft\n").unwrap();
+			let before = fs::read_to_string(&manifest).unwrap();
+			opinionate(&outer, &["fix"])
+				.assert()
+				.code(2)
+				.stderr_eq(str![[r#"
+error: the work tree has uncommitted changes
+ |
+ = note: `fix` rewrites files, so it wants the work tree clean first; commit or stash the changes, or pass `--allow-dirty` to fix anyway
+ = note: changed:  M sub
+
+"#]]);
+			assert_eq!(
+				fs::read_to_string(&manifest).unwrap(),
+				before,
+				"nested: {nested}, {what}"
+			);
+			opinionate(&outer, &["fix", "--allow-dirty"])
+				.assert()
+				.success();
+			assert!(fixed(&manifest), "nested: {nested}, {what}");
+		}
+	}
+}
+
+#[test]
+fn fix_honours_a_submodule_s_ignore_setting_as_git_status_does() {
+	let dir = DirRoot::mutable_temp().unwrap();
+	let (outer, manifest) = workspace_in_submodule(root(&dir), false);
+	git(
+		&outer,
+		&[
+			"config",
+			"-f",
+			".gitmodules",
+			"submodule.sub.ignore",
+			"dirty",
+		],
+	);
+	git(&outer, &["commit", "-q", "-am", "ignore sub's content"]);
+	// `git status` doesn't show this, so `fix` doesn't refuse it.
+	fs::write(manifest.with_file_name("src/lib.rs"), "// draft\n").unwrap();
+	opinionate(&outer, &["fix"]).assert().success();
+	assert!(fixed(&manifest));
+}
+
+#[test]
+fn fix_prints_git_s_warnings_about_gitmodules() {
+	let dir = DirRoot::mutable_temp().unwrap();
+	let (outer, manifest) = workspace_in_submodule(root(&dir), false);
+	git(
+		&outer,
+		&[
+			"config",
+			"-f",
+			".gitmodules",
+			"submodule.sub.ignore",
+			"bogus",
+		],
+	);
+	git(&outer, &["commit", "-q", "-am", "a bad ignore"]);
+	opinionate(&outer, &["fix"])
+		.assert()
+		.success()
+		.stderr_eq(str![[r#"
+warning: Invalid parameter 'bogus' for config option 'submodule.sub.ignore'
+...
+"#]]);
+	assert!(fixed(&manifest));
+}
+
+#[test]
+fn fix_refuses_a_member_in_a_repository_nested_in_a_submodule() {
+	let dir = DirRoot::mutable_temp().unwrap();
+	let (outer, _) = workspace_in_submodule(root(&dir), false);
+	// `sub/nested` is a repository of its own, which `sub` ignores: not one of its submodules.
+	let nested = outer.join("sub/nested");
+	fs::create_dir_all(nested.join("src")).unwrap();
+	fs::write(
+		nested.join("Cargo.toml"),
+		"[package]\nname = \"nested\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+	)
+	.unwrap();
+	fs::write(nested.join("src/lib.rs"), "").unwrap();
+	git(&nested, &["init", "-q"]);
+	let exclude = outer.join(".git/modules/sub/info/exclude");
+	fs::create_dir_all(exclude.parent().unwrap()).unwrap();
+	fs::write(&exclude, "/nested/\n").unwrap();
+	fs::write(
+		outer.join("Cargo.toml"),
+		"[workspace]\nmembers = [\"sub\", \"sub/nested\"]\nresolver = \"3\"\n\n[workspace.package]\nedition = \"2024\"\n",
+	)
+	.unwrap();
+	let before = fs::read_to_string(nested.join("Cargo.toml")).unwrap();
+	opinionate(&outer, &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: part of the workspace is outside the git work tree `fix` checks
+ |
+ = note: `fix` wants every file it rewrites in a clean work tree first; pass `--allow-dirty` to fix anyway
+ = note: in another repository: sub/nested
+
+"#]]);
+	assert_eq!(
+		fs::read_to_string(nested.join("Cargo.toml")).unwrap(),
+		before
+	);
+}
+
+/// A workspace in `top/root`, committed, whose one member is at `member` (relative to `top`) with a
+/// `package.workspace` pointing back at the root.
+fn workspace_with_member_at(top: &Path, member: &str) -> PathBuf {
+	let root = top.join("root");
+	let member_dir = top.join(member);
+	fs::create_dir_all(member_dir.join("src")).unwrap();
+	fs::create_dir_all(&root).unwrap();
+	let to_root = std::iter::repeat_n("..", Path::new(member).components().count())
+		.chain(["root"])
+		.collect::<Vec<_>>()
+		.join("/");
+	let to_member = std::iter::once("..")
+		.chain([member])
+		.collect::<Vec<_>>()
+		.join("/");
+	fs::write(
+		member_dir.join("Cargo.toml"),
+		format!(
+			"[package]\nname = \"member\"\nversion = \"0.1.0\"\nedition = \"2024\"\nworkspace = \"{to_root}\"\n"
+		),
+	)
+	.unwrap();
+	fs::write(member_dir.join("src/lib.rs"), "").unwrap();
+	fs::write(
+		root.join("Cargo.toml"),
+		format!(
+			"[workspace]\nmembers = [\"{to_member}\"]\nresolver = \"3\"\n\n[workspace.package]\nedition = \"2024\"\n"
+		),
+	)
+	.unwrap();
+	git(&root, &["init", "-q"]);
+	git(&root, &["add", "-A"]);
+	git(&root, &["commit", "-q", "-m", "root"]);
+	member_dir.join("Cargo.toml")
+}
+
+#[test]
+fn fix_refuses_a_member_outside_the_work_tree() {
+	let dir = DirRoot::mutable_temp().unwrap();
+	let manifest = workspace_with_member_at(root(&dir), "elsewhere");
+	let before = fs::read_to_string(&manifest).unwrap();
+	opinionate(&root(&dir).join("root"), &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: part of the workspace is outside the git work tree `fix` checks
+ |
+ = note: `fix` wants every file it rewrites in a clean work tree first; pass `--allow-dirty` to fix anyway
+ = note: outside: ../elsewhere
+
+"#]]);
+	assert_eq!(fs::read_to_string(&manifest).unwrap(), before);
+	opinionate(&root(&dir).join("root"), &["fix", "--allow-dirty"])
+		.assert()
+		.success();
+	assert!(
+		fs::read_to_string(&manifest)
+			.unwrap()
+			.contains("edition.workspace = true")
+	);
+}
+
+#[test]
+fn fix_refuses_a_member_in_a_nested_repository() {
+	let dir = DirRoot::mutable_temp().unwrap();
+	let top = root(&dir);
+	// The member is in its own repository inside the root's work tree, which ignores it.
+	let manifest = workspace_with_member_at(top, "root/nested");
+	git(&top.join("root/nested"), &["init", "-q"]);
+	fs::write(top.join("root/.gitignore"), "/nested/\n").unwrap();
+	git(&top.join("root"), &["rm", "-r", "-q", "--cached", "nested"]);
+	git(&top.join("root"), &["add", "-A"]);
+	git(&top.join("root"), &["commit", "-q", "-m", "ignore nested"]);
+	let before = fs::read_to_string(&manifest).unwrap();
+	opinionate(&top.join("root"), &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: part of the workspace is outside the git work tree `fix` checks
+ |
+ = note: `fix` wants every file it rewrites in a clean work tree first; pass `--allow-dirty` to fix anyway
+ = note: in another repository: nested
+
+"#]]);
+	assert_eq!(fs::read_to_string(&manifest).unwrap(), before);
+}

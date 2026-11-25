@@ -1,0 +1,14 @@
+[package]
+description = "The house ruleset for cargo-opinionate, an opinionated linter for rust."
+edition.workspace = true
+license.workspace = true
+name = "opinionate-house"
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+[lints]
+workspace = true
+
+[dependencies]
+opinionate.workspace = true
+toml_edit.workspace = true

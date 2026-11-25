@@ -11,5 +11,10 @@ version.workspace = true
 workspace = true
 
 [dependencies]
-clap.workspace = true
-opinionate.workspace = true
+opinionate-cli.workspace = true
+opinionate-house.workspace = true
+
+[dev-dependencies]
+cargo_metadata.workspace = true
+serde_json.workspace = true
+snapbox = { workspace = true, features = ["cmd", "dir"] }

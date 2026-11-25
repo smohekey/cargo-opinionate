@@ -1,0 +1,10 @@
+[package]
+name = "a"
+# The edition, as everywhere else.
+edition.workspace = true
+version.workspace = true
+rust-version = "1.88" # newer, for let chains
+license.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,28 @@
+[package]
+description = "The command line of cargo-opinionate, an opinionated linter for rust, for binaries that bundle their own rulesets."
+edition.workspace = true
+license.workspace = true
+name = "opinionate-cli"
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+[lints]
+workspace = true
+
+[dependencies]
+annotate-snippets.workspace = true
+anyhow.workspace = true
+cap-std.workspace = true
+clap.workspace = true
+gitana-config.workspace = true
+gitana-config-native.workspace = true
+gitana-file-store-local.workspace = true
+gitana-object.workspace = true
+gitana-object-store.workspace = true
+gitana-repository.workspace = true
+gitana-repository-layout.workspace = true
+gitana-submodule-probe.workspace = true
+gitana-worktree.workspace = true
+opinionate.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt"] }

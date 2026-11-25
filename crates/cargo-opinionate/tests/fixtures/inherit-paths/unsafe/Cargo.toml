@@ -1,0 +1,11 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+license-file = "LICENSE"
+readme = "README.md"
+
+[workspace.lints.clippy]
+self_named_module_files = "warn"
+wildcard_imports = "warn"

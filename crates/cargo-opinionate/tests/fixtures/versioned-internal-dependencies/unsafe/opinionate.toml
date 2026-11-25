@@ -1,0 +1,2 @@
+[rules]
+"house::workspace-dependencies" = "allow"

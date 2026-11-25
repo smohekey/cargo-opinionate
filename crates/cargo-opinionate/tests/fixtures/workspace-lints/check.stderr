@@ -1,0 +1,22 @@
+warning[house::workspace-lints]: `[lints] workspace = true` is missing, so the workspace's lints don't apply here
+  --> crates/a/Cargo.toml:1:1
+   |
+ 1 | [package]
+   | ^^^^^^^^^
+   |
+   = note: this turns the workspace's lints on for the package, which may report new warnings or errors
+help: add `[lints] workspace = true` (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+   |
+ 9 + [lints]
+10 + workspace = true
+   |
+
+warning[house::workspace-lints]: the package declares its own lints instead of taking the workspace's
+ --> crates/b/Cargo.toml:6:2
+  |
+6 | [lints.rust]
+  |  ^^^^^
+  |
+  = help: cargo can't combine the two; if the package needs its own lints, record an exception for `house::workspace-lints` and package `b` in opinionate.toml, with the reason
+
+warning: 2 warnings; `cargo opinionate fix --unsafe-fixes` can fix 1

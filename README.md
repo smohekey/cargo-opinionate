@@ -11,11 +11,81 @@ cargo runs it as `cargo opinionate`. Install it from a checkout with:
 cargo install --path crates/cargo-opinionate
 ```
 
+It isn't on crates.io: it reads git status with [gitana](https://github.com/smohekey/gitana)'s
+libraries, which are taken from git.
+
 ## Usage
 
 ```sh
-cargo opinionate --help
+cargo opinionate check   # report what doesn't follow the rules
+cargo opinionate fix     # apply the fixes that keep behaviour the same, then report what's left
+cargo opinionate rules   # list the rules and the level each runs at
 ```
+
+`check` exits with 1 when a finding is at `deny`, and with 2 when the workspace or its config can't
+be loaded. `--message-format json` writes rustc's diagnostic JSON to stdout instead of text.
+
+Each fix is either safe, keeping the build and its behaviour the same, or unsafe: inheriting a
+different edition, say, or turning on lints that may report new warnings. `fix` applies the safe
+ones, and `fix --unsafe-fixes` the unsafe ones too. `fix` rewrites manifests, so it refuses a work
+tree with uncommitted changes (`--allow-dirty`) or one outside version control (`--allow-no-vcs`).
+It counts changes as `git status` does, inside submodules too, with their ignore settings.
+
+## Rules
+
+The `house` ruleset:
+
+| Rule | Wants |
+|---|---|
+| `house::inherit-workspace-package` | Members inherit each field `[workspace.package]` defines, rather than setting or omitting it. |
+| `house::workspace-lints` | Members take the workspace's lints with `[lints] workspace = true`. |
+| `house::workspace-dependencies` | Members take each dependency from `[workspace.dependencies]` with `dep.workspace = true`. |
+| `house::versioned-internal-dependencies` | A path dependency on a workspace member also states its version. |
+| `house::required-clippy-lints` | The workspace enables clippy's `self_named_module_files`, `wildcard_imports` and `disallowed_macros`, and its `clippy.toml` disallows `async_trait::async_trait`. |
+
+Conventions clippy already checks aren't checked again: `required-clippy-lints` makes sure clippy is
+told to check them.
+
+## Configuration
+
+`opinionate.toml`, in the workspace root, sets rule levels and records deliberate exceptions:
+
+```toml
+[rules]
+"house::workspace-lints" = "deny"           # allow, warn (the default) or deny
+
+[[exceptions]]
+rule = "house::workspace-lints"
+package = "my-ffi-crate"
+reason = "Needs unsafe for FFI, so it declares its own [lints.rust]."
+
+[[exceptions]]
+rule = "house::workspace-dependencies"
+package = "my-host"
+dependency = "cap-std-host"                 # optional: only this dependency
+reason = "Needs cap-std 3.x; the workspace is on 4.x."
+```
+
+An unknown key or rule, or an exception without a reason, is an error; an exception that no longer
+matches anything is reported, so stale ones don't linger.
+
+## Your own rules
+
+The rules are plain Rust: a rule implements `opinionate::Rule`, rules are grouped into an
+`opinionate::Ruleset`, and a binary hands the rulesets it bundles to `opinionate_cli::main`:
+
+```rust
+fn main() -> std::process::ExitCode {
+    opinionate_cli::main([opinionate_house::ruleset(), my_rules::ruleset()])
+}
+```
+
+The workspace's crates:
+
+- `opinionate`: the framework (rules, diagnostics, fixes, config).
+- `opinionate-house`: the house ruleset.
+- `opinionate-cli`: the command line, for binaries that bundle rulesets.
+- `cargo-opinionate`: the `cargo opinionate` binary, with the house ruleset.
 
 ## License
 

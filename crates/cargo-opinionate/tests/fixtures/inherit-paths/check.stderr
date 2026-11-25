@@ -1,0 +1,26 @@
+warning[house::inherit-workspace-package]: `readme` is set here instead of inherited from the workspace
+ --> crates/own/Cargo.toml:5:1
+  |
+5 | readme = "README.md"
+  | ^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this names `crates/own/README.md`, but inheriting names `README.md`
+help: inherit `readme` from the workspace (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+  |
+5 - readme = "README.md"
+5 + readme.workspace = true
+  |
+
+warning[house::inherit-workspace-package]: `license-file` is set here instead of inherited from the workspace
+ --> crates/own/Cargo.toml:6:1
+  |
+6 | license-file = "../../LICENSE"
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+help: inherit `license-file` from the workspace
+  |
+6 - license-file = "../../LICENSE"
+6 + license-file.workspace = true
+  |
+
+warning: 2 warnings; `cargo opinionate fix` can fix 1, and 1 more with `--unsafe-fixes`

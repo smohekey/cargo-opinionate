@@ -10,8 +10,35 @@ repository = "https://github.com/smohekey/cargo-opinionate"
 rust-version = "1.99.0"
 
 [workspace.dependencies]
+annotate-snippets = "0.12.18"
+anyhow = "1.0.104"
+cap-std = "4.0.3"
+cargo_metadata = "0.23.1"
 clap = { version = "4.6.7", features = ["derive"] }
+# gitana, pinned to a revision: `fix` uses it to refuse a dirty work tree. Its crates aren't on
+# crates.io, so the crates that depend on it (opinionate-cli, cargo-opinionate) can't be published.
+gitana-config = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
+gitana-config-native = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
+gitana-file-store-local = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
+gitana-object = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
+gitana-object-store = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
+gitana-repository = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
+gitana-repository-layout = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
+gitana-submodule-probe = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
+gitana-worktree = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
 opinionate = { version = "0.1.0", path = "crates/opinionate" }
+opinionate-cli = { version = "0.1.0", path = "crates/opinionate-cli" }
+opinionate-house = { version = "0.1.0", path = "crates/opinionate-house" }
+serde_json = "1.0.154"
+snapbox = "1.2.2"
+thiserror = "2.0.21"
+tokio = "1.54.1"
+toml_edit = "0.25.20"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+disallowed_macros = "warn"
+self_named_module_files = "warn"
+wildcard_imports = "warn"

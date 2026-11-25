@@ -1,0 +1,4 @@
+[[exceptions]]
+rule = "house::workspace-lints"
+package = "c"
+reason = "Needs unsafe for FFI, so it declares its own lints."

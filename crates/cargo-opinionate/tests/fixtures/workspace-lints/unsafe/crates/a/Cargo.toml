@@ -1,0 +1,12 @@
+[package]
+name = "a"
+edition.workspace = true
+version.workspace = true
+
+[package.metadata.docs]
+all-features = true
+
+[lints]
+workspace = true
+
+[dependencies]

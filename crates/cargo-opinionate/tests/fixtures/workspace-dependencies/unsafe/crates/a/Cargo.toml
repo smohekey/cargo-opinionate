@@ -1,0 +1,19 @@
+[package]
+name = "a"
+edition.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Errors at the edges.
+anyhow.workspace = true # as the workspace has it
+serde = { workspace = true, features = ["rc"] }
+toml.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+serde.workspace = true

@@ -1,0 +1,38 @@
+warning[house::inherit-workspace-package]: `edition` is set here instead of inherited from the workspace
+ --> crates/a/Cargo.toml:4:1
+  |
+4 | edition = "2024"
+  | ^^^^^^^^^^^^^^^^
+  |
+help: inherit `edition` from the workspace
+  |
+4 - edition = "2024"
+4 + edition.workspace = true
+  |
+
+warning[house::inherit-workspace-package]: `rust-version` is set here instead of inherited from the workspace
+ --> crates/a/Cargo.toml:6:1
+  |
+6 | rust-version = "1.88" # newer, for let chains
+  | ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this sets `"1.88"`, but the workspace sets `"1.85"`
+help: inherit `rust-version` from the workspace (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+  |
+6 - rust-version = "1.88" # newer, for let chains
+6 + rust-version.workspace = true # newer, for let chains
+  |
+
+warning[house::inherit-workspace-package]: `license` isn't inherited from the workspace
+ --> crates/b/Cargo.toml:1:1
+  |
+1 | [package]
+  | ^^^^^^^^^
+  |
+  = note: the workspace sets `license = "MIT OR Apache-2.0"`; left out here, the package gets cargo's default instead
+help: inherit `license` from the workspace (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+  |
+6 + license.workspace = true
+  |
+
+warning: 3 warnings; `cargo opinionate fix` can fix 1, and 2 more with `--unsafe-fixes`

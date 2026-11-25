@@ -1,0 +1,25 @@
+warning[house::versioned-internal-dependencies]: `a` points at workspace member `a` by path, without a version
+  --> Cargo.toml:10:1
+   |
+10 | a = { path = "crates/a" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: publishing needs the version, and cargo-deny counts a path dependency without one as a wildcard
+help: add `version = "0.1.0"`
+   |
+10 | a = { version = "0.1.0", path = "crates/a" }
+   |       ++++++++++++++++++
+
+warning[house::versioned-internal-dependencies]: `a` points at workspace member `a` by path, without a version
+  --> crates/b/Cargo.toml:12:19
+   |
+12 | [dev-dependencies.a]
+   |                   ^^
+   |
+   = note: publishing needs the version, and cargo-deny counts a path dependency without one as a wildcard
+help: add `version = "0.1.0"`
+   |
+13 + version = "0.1.0"
+   |
+
+warning: 2 warnings; `cargo opinionate fix` can fix 2

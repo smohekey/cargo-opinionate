@@ -1,0 +1,14 @@
+[package]
+name = "b"
+edition.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+a.workspace = true
+
+[dev-dependencies.a]
+path = "../a"
+features = []

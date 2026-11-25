@@ -1,0 +1,17 @@
+       Fixed Cargo.toml (2 fixes)
+       Fixed crates/a/Cargo.toml (4 fixes)
+warning[house::workspace-dependencies]: `serde` is declared here instead of taken from `[workspace.dependencies]`
+  --> crates/a/Cargo.toml:19:1
+   |
+19 | serde = { version = "1.0.200" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `version` is "1.0.200" here, but "1.0" in the workspace
+   = note: the workspace also enables `derive`
+help: take `serde` from the workspace (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+   |
+19 - serde = { version = "1.0.200" }
+19 + serde.workspace = true
+   |
+
+warning: 1 warning; `cargo opinionate fix --unsafe-fixes` can fix 1

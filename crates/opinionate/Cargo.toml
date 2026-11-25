@@ -1,5 +1,5 @@
 [package]
-description = "Library behind cargo-opinionate, an opinionated linter for rust."
+description = "Framework behind cargo-opinionate, an opinionated linter for rust: rules, diagnostics, fixes and config."
 edition.workspace = true
 license.workspace = true
 name = "opinionate"
@@ -8,3 +8,8 @@ rust-version.workspace = true
 version.workspace = true
 [lints]
 workspace = true
+
+[dependencies]
+cargo_metadata.workspace = true
+thiserror.workspace = true
+toml_edit.workspace = true

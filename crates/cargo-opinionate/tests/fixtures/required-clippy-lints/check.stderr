@@ -1,0 +1,37 @@
+warning[house::required-clippy-lints]: clippy's `self_named_module_files` lint isn't enabled for the workspace
+  --> Cargo.toml:9:1
+   |
+ 9 | [workspace.lints.clippy]
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: the house style relies on it: a module with children uses the `module/mod.rs` form
+help: set `self_named_module_files = "warn"` in `[workspace.lints.clippy]` (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+   |
+12 ~ disallowed_macros = "allow"
+13 + self_named_module_files = "warn"
+   |
+
+warning[house::required-clippy-lints]: clippy's `disallowed_macros` lint isn't enabled for the workspace
+  --> Cargo.toml:12:1
+   |
+12 | disallowed_macros = "allow"
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: the house style relies on it: with clippy.toml, it bans `#[async_trait]` in favour of native `async fn`
+   = note: `[workspace.lints.clippy]` turns it off
+help: set `disallowed_macros = "warn"` in `[workspace.lints.clippy]` (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+   |
+12 - disallowed_macros = "allow"
+12 + disallowed_macros = "warn"
+   |
+
+warning[house::required-clippy-lints]: there's no clippy.toml disallowing `async_trait::async_trait`
+  |
+  = note: the house style uses native `async fn` in traits (edition 2024), not the `async_trait` macro
+help: create clippy.toml disallowing `async_trait::async_trait` (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+ --> clippy.toml:1:1
+  |
+1 + disallowed-macros = [{ path = "async_trait::async_trait", reason = "use native `async fn` in traits instead" }]
+  |
+
+warning: 3 warnings; `cargo opinionate fix --unsafe-fixes` can fix 3

@@ -1,0 +1,15 @@
+       Fixed crates/own/Cargo.toml (1 fix)
+warning[house::inherit-workspace-package]: `readme` is set here instead of inherited from the workspace
+ --> crates/own/Cargo.toml:5:1
+  |
+5 | readme = "README.md"
+  | ^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this names `crates/own/README.md`, but inheriting names `README.md`
+help: inherit `readme` from the workspace (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+  |
+5 - readme = "README.md"
+5 + readme.workspace = true
+  |
+
+warning: 1 warning; `cargo opinionate fix --unsafe-fixes` can fix 1

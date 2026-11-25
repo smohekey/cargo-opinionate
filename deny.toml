@@ -4,7 +4,7 @@
 #   - licenses   — every dependency must carry a license from the allow-list below
 #   - advisories — no dependency with a known RustSec security advisory
 #   - bans       — no explicitly banned crates (none yet)
-#   - sources    — crates only from crates.io
+#   - sources    — crates only from crates.io, and gitana from its git repository
 
 [graph]
 all-features = true
@@ -38,3 +38,5 @@ wildcards = "deny"
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# gitana, which `fix` reads git status with, isn't on crates.io; it's pinned to a revision.
+allow-git = ["https://github.com/smohekey/gitana"]
