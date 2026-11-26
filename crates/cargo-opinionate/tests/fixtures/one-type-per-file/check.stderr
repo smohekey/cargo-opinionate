@@ -1,0 +1,138 @@
+warning[house::one-type-per-file]: `Extra` needs a file of its own, but shares `crates/a/src/alpha.rs` with `Alpha`
+ --> crates/a/src/alpha.rs:7:12
+  |
+2 | pub struct Alpha;
+  |            ----- `Alpha` keeps this file
+...
+7 | pub struct Extra;
+  |            ^^^^^
+8 |
+9 | impl Extra {}
+  | ---------- an impl of its own
+  |
+  = note: it has impls of its own
+  = help: move it into `crates/a/src/extra.rs`, a module of its own beside this one
+
+warning[house::one-type-per-file]: `Gated` needs a file of its own, but shares `crates/a/src/alpha.rs` with `Alpha`
+  --> crates/a/src/alpha.rs:13:12
+   |
+ 2 | pub struct Alpha;
+   |            ----- `Alpha` keeps this file
+...
+13 | pub struct Gated;
+   |            ^^^^^
+...
+18 | impl Gated {}
+   | ---------- an impl of its own
+   |
+   = note: it has impls of its own
+   = help: move it into `crates/a/src/gated.rs`, a module of its own beside this one
+
+warning[house::one-type-per-file]: `Two` needs a file of its own, but shares `crates/a/src/beta.rs` with `One`
+ --> crates/a/src/beta.rs:6:12
+  |
+2 | pub struct One;
+  |            --- `One` keeps this file
+...
+6 | pub struct Two;
+  |            ^^^
+7 |
+8 | impl Two {}
+  | -------- an impl of its own
+  |
+  = note: it has impls of its own
+  = help: move it into `crates/a/src/two.rs`, a module of its own beside this one
+
+warning[house::one-type-per-file]: `Shared` needs a file of its own, but shares `crates/a/src/beta.rs` with `One`
+  --> crates/a/src/beta.rs:11:12
+   |
+ 2 | pub struct One;
+   |            --- `One` keeps this file
+...
+11 | pub struct Shared;
+   |            ^^^^^^
+   |
+   = note: more than one type uses it: `UserA` and `UserB`
+   = help: move it into `crates/a/src/shared.rs`, a module of its own beside this one
+
+warning[house::one-type-per-file]: `Remote` needs a file of its own, but shares `crates/a/src/elsewhere.rs` with `Elsewhere`
+ --> crates/a/src/elsewhere.rs:7:12
+  |
+2 | pub struct Elsewhere;
+  |            --------- `Elsewhere` keeps this file
+...
+7 | pub struct Remote;
+  |            ^^^^^^
+  |
+ ::: crates/a/src/impls.rs:1:1
+  |
+1 | impl super::Remote {
+  | ------------------ an impl of its own
+  |
+  = note: it has impls of its own
+  = help: move it into `crates/a/src/remote.rs`, a module of its own beside this one
+
+warning[house::one-type-per-file]: `Named` needs a file of its own, but shares `crates/a/src/gamma.rs` with `Gamma`
+  --> crates/a/src/gamma.rs:23:19
+   |
+ 1 | pub struct Gamma;
+   |            ----- `Gamma` keeps this file
+...
+23 | pub(crate) struct Named;
+   |                   ^^^^^
+   |
+   = note: `crates/a/src/helpers.rs` names it too, so it isn't a helper of its own file's functions alone
+   = help: move it into `crates/a/src/named.rs`, a module of its own beside this one
+
+warning[house::one-type-per-file]: `Rooted` needs a file of its own, but is in the crate root, `crates/a/src/lib.rs`
+  --> crates/a/src/lib.rs:22:12
+   |
+22 | pub struct Rooted;
+   |            ^^^^^^
+23 |
+24 | impl Rooted {
+   | ----------- an impl of its own
+   |
+   = note: it has impls of its own
+   = note: a crate root holds only types without impls, such as small value types
+   = help: move it into `crates/a/src/rooted.rs`, a module of its own beside this one
+
+warning[house::one-type-per-file]: `RootTrait` needs a file of its own, but is in the crate root, `crates/a/src/lib.rs`
+  --> crates/a/src/lib.rs:31:11
+   |
+31 | pub trait RootTrait {}
+   |           ^^^^^^^^^
+   |
+   = note: it's a trait, and a trait always has a file of its own
+   = note: a crate root holds only types without impls, such as small value types
+   = help: move it into `crates/a/src/root_trait.rs`, a module of its own beside this one
+
+warning[house::one-type-per-file]: `Second` needs a file of its own, but shares the inline module `crate::inline_two` with `First`
+  --> crates/a/src/lib.rs:39:13
+   |
+35 |     pub struct First;
+   |                ----- `First` keeps this module
+...
+39 |     pub struct Second;
+   |                ^^^^^^
+40 |
+41 |     impl Second {}
+   |     ----------- an impl of its own
+   |
+   = note: it has impls of its own
+   = help: move it into a file of its own
+
+warning[house::one-type-per-file]: `Fake` needs a file of its own, but is in the crate root, `crates/a/tests/it.rs`
+ --> crates/a/tests/it.rs:2:8
+  |
+2 | struct Fake;
+  |        ^^^^
+3 |
+4 | impl Fake {
+  | --------- an impl of its own
+  |
+  = note: it has impls of its own
+  = note: a crate root holds only types without impls, such as small value types
+  = help: move it into a module of its own, in a folder under `crates/a/tests`, since each file directly in `crates/a/tests` is built as a crate of its own
+
+warning: 10 warnings

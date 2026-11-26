@@ -1,0 +1,14 @@
+warning[house::ancillary-types]: `Away` is used only by `Holder`, so it belongs in `Holder`'s file, `crates/a/src/holder.rs`
+ --> crates/a/src/away.rs:2:12
+  |
+2 | pub struct Away;
+  |            ^^^^
+  |
+ ::: crates/a/src/holder.rs:1:12
+  |
+1 | pub struct Holder {
+  |            ------ the one type using it
+  |
+  = help: move it into `crates/a/src/holder.rs`
+
+warning: 1 warning

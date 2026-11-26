@@ -1,0 +1,33 @@
+warning[house::type-named-files]: `crates/a/src/graphql.rs` holds `GraphQLState`, which needs a file of its own, but isn't named after it
+ --> crates/a/src/graphql.rs:1:12
+  |
+1 | pub struct GraphQLState;
+  |            ^^^^^^^^^^^^
+  |
+  = help: name the file `graph_ql_state.rs`, and its module `graph_ql_state`, or move `GraphQLState` into a file of its own of that name
+
+warning[house::type-named-files]: `crates/a/src/kind.rs` holds `EntryKind`, which needs a file of its own, but isn't named after it
+ --> crates/a/src/kind.rs:1:12
+  |
+1 | pub struct EntryKind;
+  |            ^^^^^^^^^
+  |
+  = help: name the file `entry_kind.rs`, and its module `entry_kind`, or move `EntryKind` into a file of its own of that name
+
+warning[house::type-named-files]: `crates/a/src/vcs.rs` holds `Folders`, which needs a file of its own, but isn't named after it
+ --> crates/a/src/vcs.rs:2:8
+  |
+2 | struct Folders;
+  |        ^^^^^^^
+  |
+  = help: name the file `folders.rs`, and its module `folders`, or move `Folders` into a file of its own of that name
+
+warning[house::type-named-files]: `crates/a/src/worktree.rs` holds `WorkTree`, which needs a file of its own, but isn't named after it
+ --> crates/a/src/worktree.rs:6:12
+  |
+6 | pub struct WorkTree;
+  |            ^^^^^^^^
+  |
+  = help: name the file `work_tree.rs`, and its module `work_tree`, or move `WorkTree` into a file of its own of that name
+
+warning: 4 warnings

@@ -49,9 +49,31 @@ The `house` ruleset:
 | `house::parent-reexports` | A module re-exports the `pub` items of the private modules it declares, and the `pub(crate)` ones used outside them (library crates). |
 | `house::reexported-paths` | A path reaches an item through its parent's re-export, `crate::a::Bar`, not through the child declaring it, `crate::a::foo::Bar`. |
 | `house::foreign-reexports` | A module re-exports only its own items and what its own child modules declare or re-export. |
+| `house::one-type-per-file` | A type that needs a file of its own doesn't share one with another such type. |
+| `house::ancillary-types` | A type without impls that only one type uses lives in that type's file. |
+| `house::type-named-files` | A file holding a type that needs a file of its own is named after it, in snake case. |
+| `house::wiring-only-mod-rs` | A `mod.rs` holds only `mod`, `use` and `extern crate` items. |
 
 The source rules read the syntax, so they don't see paths inside macro calls, the names a glob
 brings in, or modules a macro generates, and edition 2015 crates are left out.
+
+The source-organisation rules sort a crate's structs, enums, unions and traits by where they
+belong:
+
+- **A file of its own:** a trait; a type with impls of its own (derives don't count); a type that
+  more than one type uses; or a type that no type uses but another file names. A re-export
+  doesn't count as naming it.
+- **Its user's file:** a type with no impls that exactly one type uses lives in that type's file,
+  or beside an impl of it whose signature uses it.
+- **Where it is:** a type with no impls that no type uses, and only its own file names, is a
+  helper of that file's functions.
+
+A type uses another when it names it in its definition (fields, variants, generics, a trait's
+items) or in its impls' signatures, but not in their bodies. Each module is checked on its own:
+an inline module, a test module among them, apart from its file. In a file, the type named after
+the file keeps it (or failing that, one named after it with underscores ignored, or the first).
+A crate root may hold types without impls, such as small value types. Test code is checked like
+the rest. These rules report only; moving a type is left to you.
 
 Conventions clippy already checks aren't checked again: `required-clippy-lints` makes sure clippy is
 told to check them.

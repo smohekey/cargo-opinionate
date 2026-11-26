@@ -1,0 +1,113 @@
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the struct `Thing`, but a mod.rs holds only `mod` and `use` wiring
+ --> crates/a/src/bad/mod.rs:3:12
+  |
+3 | pub struct Thing;
+  |            ^^^^^
+  |
+  = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the enum `Choice`, but a mod.rs holds only `mod` and `use` wiring
+ --> crates/a/src/bad/mod.rs:5:10
+  |
+5 | pub enum Choice {
+  |          ^^^^^^
+  |
+  = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the union `Bits`, but a mod.rs holds only `mod` and `use` wiring
+ --> crates/a/src/bad/mod.rs:9:11
+  |
+9 | pub union Bits {
+  |           ^^^^
+  |
+  = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the trait `Behaviour`, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:13:11
+   |
+13 | pub trait Behaviour {}
+   |           ^^^^^^^^^
+   |
+   = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the function `helper`, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:15:8
+   |
+15 | pub fn helper() {}
+   |        ^^^^^^
+   |
+   = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the const `LIMIT`, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:17:11
+   |
+17 | pub const LIMIT: u32 = 1;
+   |           ^^^^^
+   |
+   = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the static `NAME`, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:19:12
+   |
+19 | pub static NAME: &str = "a";
+   |            ^^^^
+   |
+   = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the type alias `Alias`, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:21:10
+   |
+21 | pub type Alias = Thing;
+   |          ^^^^^
+   |
+   = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds an impl of `Thing`, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:23:1
+   |
+23 | impl Thing {
+   | ^^^^^^^^^^
+   |
+   = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the macro `noop`, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:29:14
+   |
+29 | macro_rules! noop {
+   |              ^^^^
+   |
+   = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds a call of `noop!`, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:33:1
+   |
+33 | noop!();
+   | ^^^^
+   |
+   = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds the inline module `inner`, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:36:5
+   |
+36 | mod inner {
+   |     ^^^^^
+   |
+   = help: move its body into a file of its own, and declare it here with `mod inner;`
+
+warning[house::wiring-only-mod-rs]: `crates/a/src/bad/mod.rs` holds an `extern` block, but a mod.rs holds only `mod` and `use` wiring
+  --> crates/a/src/bad/mod.rs:40:1
+   |
+40 | unsafe extern "C" {
+   | ^^^^^^^^^^^^^^^^^^^
+   |
+   = help: move it into a module of its own, and declare that here with `mod`
+
+warning[house::wiring-only-mod-rs]: `crates/a/tests/support/mod.rs` holds the function `helper`, but a mod.rs holds only `mod` and `use` wiring
+ --> crates/a/tests/support/mod.rs:2:8
+  |
+2 | pub fn helper() {}
+  |        ^^^^^^
+  |
+  = help: move it into a module of its own, and declare that here with `mod`
+
+warning: 14 warnings

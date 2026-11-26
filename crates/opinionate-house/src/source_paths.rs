@@ -94,6 +94,27 @@ pub(crate) fn resolve(
 	resolve_from(tree, krate, scopes, module, segments, 0)
 }
 
+/// What `segments`, written in a type, an expression or a pattern of module `module`, names, as
+/// [`resolve`] tells; a first segment that isn't `crate`, `self`, `super` or a child module is
+/// looked up in the module's scope, as rustc does for a path outside a `use`.
+pub(crate) fn resolve_written(
+	tree: &SourceTree,
+	krate: usize,
+	scopes: &[ModuleScope],
+	module: usize,
+	segments: &[String],
+) -> Option<(usize, String)> {
+	let first = segments.first()?;
+	let source = &tree.crates()[krate];
+	if matches!(first.as_str(), "crate" | "self" | "super")
+		|| child_named(source, module, first).is_some()
+	{
+		resolve(tree, krate, scopes, module, segments)
+	} else {
+		bound_in(tree, krate, scopes, module, first, segments, 0)
+	}
+}
+
 /// The module declaring what `segments`, written in module `module` of crate `krate`, names, as
 /// [`resolve`] tells.
 pub(crate) fn declaring(

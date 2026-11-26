@@ -3,3 +3,5 @@
 "house::parent-reexports" = "allow"
 "house::reexported-paths" = "allow"
 "house::foreign-reexports" = "allow"
+"house::one-type-per-file" = "allow"
+"house::type-named-files" = "allow"

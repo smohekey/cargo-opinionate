@@ -1,0 +1,9 @@
+[rules]
+"house::prefixed-imports" = "allow"
+"house::grouped-imports" = "allow"
+"house::parent-reexports" = "allow"
+"house::reexported-paths" = "allow"
+"house::foreign-reexports" = "allow"
+"house::one-type-per-file" = "allow"
+"house::type-named-files" = "allow"
+"house::wiring-only-mod-rs" = "allow"

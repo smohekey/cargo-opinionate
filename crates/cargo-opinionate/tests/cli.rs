@@ -121,6 +121,15 @@ fn rule_case(case: &str) {
 	assert_files(case, "unsafe", root(&dir));
 }
 
+/// Check fixture `case`, whose rules offer no fix, and compare what it reports with its snapshot.
+fn report_case(case: &str) {
+	let dir = workspace(case);
+	opinionate(root(&dir), &["check"])
+		.assert()
+		.success()
+		.stderr_eq(expected(case, "check.stderr"));
+}
+
 #[test]
 fn a_clean_workspace_has_nothing_to_report() {
 	let dir = workspace("clean");
@@ -188,6 +197,26 @@ fn foreign_reexports() {
 
 /// The fixes stay, unformatted, and a warning names each file rustfmt couldn't format.
 #[test]
+fn one_type_per_file() {
+	report_case("one-type-per-file");
+}
+
+#[test]
+fn ancillary_types() {
+	report_case("ancillary-types");
+}
+
+#[test]
+fn type_named_files() {
+	report_case("type-named-files");
+}
+
+#[test]
+fn wiring_only_mod_rs() {
+	report_case("wiring-only-mod-rs");
+}
+
+#[test]
 fn fix_warns_when_rustfmt_is_missing() {
 	let case = "grouped-imports";
 	let dir = workspace(case);
@@ -230,6 +259,10 @@ house::grouped-imports                  warn   The imports from one module are o
 house::parent-reexports                 warn   A module re-exports the `pub` items of the private modules it declares, and the `pub(crate)` ones used outside them.
 house::reexported-paths                 warn   A path reaches an item through its parent's re-export, not through the child declaring it.
 house::foreign-reexports                warn   A module re-exports only its own items and what its own child modules declare or re-export.
+house::one-type-per-file                warn   A type that needs a file of its own doesn't share one with another such type.
+house::ancillary-types                  warn   A type without impls that only one type uses lives in that type's file.
+house::type-named-files                 warn   A file holding a type that needs a file of its own is named after it.
+house::wiring-only-mod-rs               warn   A mod.rs holds only `mod` and `use` wiring.
 
 "#]]);
 }

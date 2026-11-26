@@ -1,3 +1,4 @@
 [rules]
 "house::prefixed-imports" = "allow"
 "house::parent-reexports" = "allow"
+"house::wiring-only-mod-rs" = "allow"

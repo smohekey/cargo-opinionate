@@ -2,6 +2,7 @@
 "house::prefixed-imports" = "allow"
 "house::grouped-imports" = "allow"
 "house::foreign-reexports" = "allow"
+"house::type-named-files" = "allow"
 
 [[exceptions]]
 rule = "house::parent-reexports"

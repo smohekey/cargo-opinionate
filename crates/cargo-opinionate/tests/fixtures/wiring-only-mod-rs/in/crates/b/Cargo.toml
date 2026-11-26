@@ -1,0 +1,10 @@
+[package]
+name = "b"
+edition.workspace = true
+version.workspace = true
+
+[lib]
+path = "src/root/mod.rs"
+
+[lints]
+workspace = true
