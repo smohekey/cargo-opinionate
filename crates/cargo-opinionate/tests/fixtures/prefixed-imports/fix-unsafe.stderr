@@ -1,0 +1,12 @@
+       Fixed crates/b/src/lib.rs (4 fixes)
+       Fixed crates/b/tests/first.rs (1 fix)
+       Fixed crates/b/tests/support/mod.rs (1 fix)
+warning[house::prefixed-imports]: `use fmt::Debug` doesn't say where `fmt` is
+  --> crates/b/src/lib.rs:10:5
+   |
+10 | use fmt::Debug;
+   |     ^^^
+   |
+   = help: `fmt` is a name another `use` brings in: start this path where that one does
+
+warning: 1 warning

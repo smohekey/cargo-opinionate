@@ -1,0 +1,30 @@
+warning[house::foreign-reexports]: `crate::facade` re-exports `Skipped` from `crate::facade::child::grandchild`, past its own child `child`
+ --> crates/b/src/facade/mod.rs:5:9
+  |
+5 | pub use self::child::grandchild::Skipped;
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: have `crate::facade::child` re-export it, and pull it up from there
+
+warning[house::reexported-paths]: `self::child::grandchild::Skipped` goes through `grandchild`, but its parent re-exports `Skipped`
+ --> crates/b/src/facade/mod.rs:5:22
+  |
+5 | pub use self::child::grandchild::Skipped;
+  |                      ^^^^^^^^^^^^^^^^^^^
+  |
+  = help: write `self::child::Skipped`
+help: reach `Skipped` through the parent
+  |
+5 - pub use self::child::grandchild::Skipped;
+5 + pub use self::child::Skipped;
+  |
+
+warning[house::foreign-reexports]: `crate::facade` re-exports `Elsewhere`, which `crate::other` declares, outside `crate::facade`
+ --> crates/b/src/facade/mod.rs:6:9
+  |
+6 | pub use crate::other::Elsewhere;
+  |         ^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: re-export it from `crate`, which declares `crate::other`, and refer to it through there
+
+warning: 3 warnings; `cargo opinionate fix` can fix 1

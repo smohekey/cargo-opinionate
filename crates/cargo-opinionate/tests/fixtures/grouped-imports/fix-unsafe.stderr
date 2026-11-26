@@ -1,0 +1,25 @@
+       Fixed crates/b/src/lib.rs (2 fixes)
+warning[house::grouped-imports]: the imports from `std::collections` are split across 2 `use`s
+  --> crates/b/src/lib.rs:15:1
+   |
+13 | use std::collections::BTreeMap;
+   | ------------------------------- the first
+14 | // Kept apart: this comment would be lost.
+15 | use std::collections::HashMap;
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: no fix is offered, as a comment in or beside one of them would be lost
+   = help: merge them into one `use std::collections::{…};`
+
+warning[house::grouped-imports]: the imports from `std::string` are split across 2 `use`s
+  --> crates/b/src/lib.rs:19:1
+   |
+18 | use std::string::String;
+   | ------------------------ the first
+19 | use std::{rc::Rc, string::ToString};
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: no fix is offered, as one of them imports from other modules too
+   = help: merge them into one `use std::string::{…};`
+
+warning: 2 warnings

@@ -1,0 +1,13 @@
+       Fixed crates/b/src/lib.rs (1 fix)
+       Fixed crates/b/src/tools/mod.rs (8 fixes)
+       Fixed crates/b/tests/reach.rs (1 fix)
+warning[house::reexported-paths]: `crate::shared::Thing` goes through `shared`, but its parent re-exports `Thing`
+ --> crates/c/src/user.rs:1:12
+  |
+1 | use crate::shared::Thing;
+  |            ^^^^^^^^^^^^^
+  |
+  = note: no fix is offered, as this file is a module of more than one crate, and the path doesn't reach the same re-export in each
+  = help: write `crate::Thing`
+
+warning: 1 warning

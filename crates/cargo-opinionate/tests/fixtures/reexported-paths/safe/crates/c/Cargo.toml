@@ -1,0 +1,7 @@
+[package]
+name = "c"
+edition.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true

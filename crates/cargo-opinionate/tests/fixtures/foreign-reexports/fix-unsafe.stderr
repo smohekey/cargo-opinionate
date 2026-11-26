@@ -1,0 +1,10 @@
+       Fixed crates/b/src/facade/mod.rs (2 fixes)
+warning[house::foreign-reexports]: `crate::facade` re-exports `Elsewhere`, which `crate::other` declares, outside `crate::facade`
+ --> crates/b/src/facade/mod.rs:5:9
+  |
+5 | pub use crate::other::Elsewhere;
+  |         ^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: re-export it from `crate`, which declares `crate::other`, and refer to it through there
+
+warning: 1 warning

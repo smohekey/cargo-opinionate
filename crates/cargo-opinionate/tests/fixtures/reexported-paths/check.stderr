@@ -1,0 +1,148 @@
+warning[house::reexported-paths]: `shapes::Circle` goes through `shapes`, but its parent re-exports `Circle`
+  --> crates/b/src/lib.rs:15:13
+   |
+15 |     let _ = shapes::Circle;
+   |             ^^^^^^^^^^^^^^
+   |
+   = help: write `self::Circle`
+help: reach `Circle` through the parent
+   |
+15 -     let _ = shapes::Circle;
+15 +     let _ = self::Circle;
+   |
+
+warning[house::reexported-paths]: `crate::shapes::Circle` goes through `shapes`, but its parent re-exports `Circle`
+ --> crates/b/src/tools/mod.rs:6:12
+  |
+6 | use crate::shapes::Circle;
+  |            ^^^^^^^^^^^^^^
+  |
+  = help: write `crate::Circle`
+help: reach `Circle` through the parent
+  |
+6 - use crate::shapes::Circle;
+6 + use crate::Circle;
+  |
+
+warning[house::reexported-paths]: `crate::shapes::Circle` goes through `shapes`, but its parent re-exports `Circle`
+ --> crates/b/src/tools/mod.rs:8:25
+  |
+8 | pub fn make() -> crate::shapes::Circle {
+  |                         ^^^^^^^^^^^^^^
+  |
+  = help: write `crate::Circle`
+help: reach `Circle` through the parent
+  |
+8 - pub fn make() -> crate::shapes::Circle {
+8 + pub fn make() -> crate::Circle {
+  |
+
+warning[house::reexported-paths]: `crate::shapes::Circle` goes through `shapes`, but its parent re-exports `Circle`
+  --> crates/b/src/tools/mod.rs:10:12
+   |
+10 |     crate::shapes::Circle
+   |            ^^^^^^^^^^^^^^
+   |
+   = help: write `crate::Circle`
+help: reach `Circle` through the parent
+   |
+10 -     crate::shapes::Circle
+10 +     crate::Circle
+   |
+
+warning[house::reexported-paths]: `crate::shapes::Square` goes through `shapes`, but its parent re-exports `Square` as `Box2`
+  --> crates/b/src/tools/mod.rs:14:16
+   |
+14 |     use crate::shapes::Square;
+   |                ^^^^^^^^^^^^^^
+   |
+   = help: write `crate::Box2`
+help: reach `Square` through the parent
+   |
+14 -     use crate::shapes::Square;
+14 +     use crate::Box2 as Square;
+   |
+
+warning[house::reexported-paths]: `crate::shapes::Circle` goes through `shapes`, but its parent re-exports `Circle`
+  --> crates/b/src/tools/mod.rs:19:25
+   |
+19 |     use crate::shapes::{Circle, Line};
+   |                         ^^^^^^
+   |
+   = help: write `crate::Circle`
+help: reach `Circle` through the parent
+   |
+19 -     use crate::shapes::{Circle, Line};
+19 +     use crate::{Circle, Line};
+   |
+
+warning[house::reexported-paths]: `crate::shapes::Line` goes through `shapes`, but its parent re-exports `Line`
+  --> crates/b/src/tools/mod.rs:19:33
+   |
+19 |     use crate::shapes::{Circle, Line};
+   |                                 ^^^^
+   |
+   = help: write `crate::Line`
+
+warning[house::reexported-paths]: `crate::shapes::Circle` goes through `shapes`, but its parent re-exports `Circle`
+  --> crates/b/src/tools/mod.rs:24:25
+   |
+24 |     use crate::shapes::{Circle as Round, Other};
+   |                         ^^^^^^
+   |
+   = help: write `crate::Circle`
+help: reach `Circle` through the parent
+   |
+24 -     use crate::shapes::{Circle as Round, Other};
+24 +     use crate::{Circle as Round, shapes::Other};
+   |
+
+warning[house::reexported-paths]: `crate::unixy::Native` goes through `unixy`, but its parent re-exports `Native`
+  --> crates/b/src/tools/mod.rs:33:27
+   |
+33 | pub fn native() -> crate::unixy::Native {
+   |                           ^^^^^^^^^^^^^
+   |
+   = help: write `crate::Native`
+help: reach `Native` through the parent
+   |
+33 - pub fn native() -> crate::unixy::Native {
+33 + pub fn native() -> crate::Native {
+   |
+
+warning[house::reexported-paths]: `crate::unixy::Native` goes through `unixy`, but its parent re-exports `Native`
+  --> crates/b/src/tools/mod.rs:34:12
+   |
+34 |     crate::unixy::Native
+   |            ^^^^^^^^^^^^^
+   |
+   = help: write `crate::Native`
+help: reach `Native` through the parent
+   |
+34 -     crate::unixy::Native
+34 +     crate::Native
+   |
+
+warning[house::reexported-paths]: `b::tools::inner::Deep` goes through `inner`, but its parent re-exports `Deep`
+ --> crates/b/tests/reach.rs:1:15
+  |
+1 | use b::tools::inner::Deep;
+  |               ^^^^^^^^^^^
+  |
+  = help: write `b::tools::Deep`
+help: reach `Deep` through the parent
+  |
+1 - use b::tools::inner::Deep;
+1 + use b::tools::Deep;
+  |
+
+warning[house::reexported-paths]: `crate::shared::Thing` goes through `shared`, but its parent re-exports `Thing`
+ --> crates/c/src/user.rs:1:12
+  |
+1 | use crate::shared::Thing;
+  |            ^^^^^^^^^^^^^
+  |
+  = note: no fix is offered, as this file is a module of more than one crate, and the path doesn't reach the same re-export in each
+  = help: write `crate::Thing`
+
+warning: 12 warnings; `cargo opinionate fix` can fix 10

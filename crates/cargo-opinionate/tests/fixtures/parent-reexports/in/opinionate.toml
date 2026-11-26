@@ -1,0 +1,10 @@
+[rules]
+"house::prefixed-imports" = "allow"
+"house::grouped-imports" = "allow"
+"house::foreign-reexports" = "allow"
+
+[[exceptions]]
+rule = "house::parent-reexports"
+package = "b"
+file = "crates/b/src/excepted.rs"
+reason = "Reached only through a macro this rule can't see."

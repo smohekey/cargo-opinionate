@@ -1,0 +1,5 @@
+[rules]
+"house::prefixed-imports" = "allow"
+"house::grouped-imports" = "allow"
+"house::parent-reexports" = "allow"
+"house::foreign-reexports" = "allow"

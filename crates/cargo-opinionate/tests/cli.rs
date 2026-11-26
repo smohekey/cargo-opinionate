@@ -1,8 +1,9 @@
 //! `cargo opinionate`, run end to end on fixture workspaces.
 //!
 //! Each fixture in `tests/fixtures/<case>/in` is copied to a temporary folder and checked and fixed
-//! there. The expected results sit beside it: `check.stderr`; `fix.stderr` and the TOML files after
-//! `fix` in `safe/`; and `fix-unsafe.stderr` and the files after `fix --unsafe-fixes` in `unsafe/`.
+//! there. The expected results sit beside it: `check.stderr`; `fix.stderr` and the TOML and Rust
+//! files after `fix` in `safe/`; and `fix-unsafe.stderr` and the files after `fix --unsafe-fixes` in
+//! `unsafe/`.
 //! Run with `SNAPSHOTS=overwrite` to update them, and review the diff.
 
 use std::{
@@ -51,28 +52,45 @@ fn expected(case: &str, name: &str) -> Data {
 	Data::read_from(&Path::new(FIXTURES).join(case).join(name), None)
 }
 
-/// Compare every TOML file in `dir` with its snapshot in `<case>/<snapshot>/`.
+/// Compare every TOML and Rust file in `dir` with its snapshot in `<case>/<snapshot>/`, and check
+/// the snapshot has no file that `dir` doesn't.
 fn assert_files(case: &str, snapshot: &str, dir: &Path) {
-	for file in toml_files(dir) {
-		let relative = file.strip_prefix(dir).unwrap();
+	let files: Vec<PathBuf> = compared_files(dir)
+		.into_iter()
+		.map(|file| file.strip_prefix(dir).unwrap().to_path_buf())
+		.collect();
+	for relative in &files {
 		assert().eq(
-			fs::read_to_string(&file).unwrap(),
+			fs::read_to_string(dir.join(relative)).unwrap(),
 			expected(case, &format!("{snapshot}/{}", relative.display())),
+		);
+	}
+	let snapshots = Path::new(FIXTURES).join(case).join(snapshot);
+	for file in compared_files(&snapshots) {
+		let relative = file.strip_prefix(&snapshots).unwrap();
+		assert!(
+			files.iter().any(|left| left == relative),
+			"{case}/{snapshot}/{} has no matching file after the fix",
+			relative.display()
 		);
 	}
 }
 
-fn toml_files(dir: &Path) -> Vec<PathBuf> {
+/// The TOML and Rust files under `dir`, outside `target`.
+fn compared_files(dir: &Path) -> Vec<PathBuf> {
 	let mut files = Vec::new();
-	for entry in fs::read_dir(dir).unwrap() {
+	let Ok(entries) = fs::read_dir(dir) else {
+		return files;
+	};
+	for entry in entries {
 		let path = entry.unwrap().path();
 		if path.is_dir() {
 			if path.file_name().is_some_and(|name| name != "target") {
-				files.extend(toml_files(&path));
+				files.extend(compared_files(&path));
 			}
 		} else if path
 			.extension()
-			.is_some_and(|extension| extension == "toml")
+			.is_some_and(|extension| extension == "toml" || extension == "rs")
 		{
 			files.push(path);
 		}
@@ -144,6 +162,58 @@ fn inherit_workspace_package_paths() {
 }
 
 #[test]
+fn prefixed_imports() {
+	rule_case("prefixed-imports");
+}
+
+#[test]
+fn grouped_imports() {
+	rule_case("grouped-imports");
+}
+
+#[test]
+fn parent_reexports() {
+	rule_case("parent-reexports");
+}
+
+#[test]
+fn reexported_paths() {
+	rule_case("reexported-paths");
+}
+
+#[test]
+fn foreign_reexports() {
+	rule_case("foreign-reexports");
+}
+
+/// The fixes stay, unformatted, and a warning names each file rustfmt couldn't format.
+#[test]
+fn fix_warns_when_rustfmt_is_missing() {
+	let case = "grouped-imports";
+	let dir = workspace(case);
+	opinionate(root(&dir), &["fix", "--allow-no-vcs"])
+		.env("RUSTFMT", "/nonexistent/rustfmt")
+		.assert()
+		.success()
+		.stderr_eq(expected(case, "fix-no-rustfmt.stderr"));
+}
+
+/// A source rule can't run without the source, so the check is incomplete: it fails as a config
+/// error does.
+#[test]
+fn a_source_file_that_isnt_utf8_fails_the_check() {
+	let dir = workspace("clean");
+	fs::write(root(&dir).join("crates/a/src/lib.rs"), [0xff, 0xfe, b'\n']).unwrap();
+	opinionate(root(&dir), &["check"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: [ROOT]/crates/a/src/lib.rs isn't UTF-8
+
+"#]]);
+}
+
+#[test]
 fn rules_lists_every_rule_with_its_level() {
 	let dir = workspace("versioned-internal-dependencies");
 	opinionate(root(&dir), &["rules"])
@@ -155,6 +225,11 @@ house::workspace-lints                  warn   Members take the workspace's lint
 house::workspace-dependencies           allow (default warn)  Members take each dependency from [workspace.dependencies] with `dep.workspace = true`.
 house::versioned-internal-dependencies  warn   A path dependency on a workspace member also states the member's version.
 house::required-clippy-lints            warn   The workspace enables the clippy lints that check house conventions, and bans #[async_trait].
+house::prefixed-imports                 warn   A `use` of something in the crate starts with `self::`, `super::` or `crate::`.
+house::grouped-imports                  warn   The imports from one module are one `use`, not a `use` for each.
+house::parent-reexports                 warn   A module re-exports the `pub` items of the private modules it declares, and the `pub(crate)` ones used outside them.
+house::reexported-paths                 warn   A path reaches an item through its parent's re-export, not through the child declaring it.
+house::foreign-reexports                warn   A module re-exports only its own items and what its own child modules declare or re-export.
 
 "#]]);
 }

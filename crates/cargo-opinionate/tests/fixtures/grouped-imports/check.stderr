@@ -1,0 +1,58 @@
+warning[house::grouped-imports]: the imports from `std::collections` are split across 2 `use`s
+  --> crates/b/src/lib.rs:15:1
+   |
+13 | use std::collections::BTreeMap;
+   | ------------------------------- the first
+14 | // Kept apart: this comment would be lost.
+15 | use std::collections::HashMap;
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: no fix is offered, as a comment in or beside one of them would be lost
+   = help: merge them into one `use std::collections::{…};`
+
+warning[house::grouped-imports]: the imports from `std::fmt` are split across 2 `use`s
+  --> crates/b/src/lib.rs:17:1
+   |
+16 | use std::fmt::Debug;
+   | -------------------- the first
+17 | use std::fmt::Display;
+   | ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: merge them into one `use std::fmt::{…};`
+help: merge the `use`s into the first
+   |
+16 - use std::fmt::Debug;
+16 + use std::fmt::{Debug, Display};
+   |
+17 - use std::fmt::Display;
+   |
+
+warning[house::grouped-imports]: the imports from `std::string` are split across 2 `use`s
+  --> crates/b/src/lib.rs:20:1
+   |
+19 | use std::string::String;
+   | ------------------------ the first
+20 | use std::{rc::Rc, string::ToString};
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: no fix is offered, as one of them imports from other modules too
+   = help: merge them into one `use std::string::{…};`
+
+warning[house::grouped-imports]: the imports from `std::cmp` are split across 2 `use`s
+  --> crates/b/src/lib.rs:24:5
+   |
+23 |     use std::cmp::max;
+   |     ------------------ the first
+24 |     use std::cmp::min;
+   |     ^^^^^^^^^^^^^^^^^^
+   |
+   = help: merge them into one `use std::cmp::{…};`
+help: merge the `use`s into the first
+   |
+23 -     use std::cmp::max;
+23 +     use std::cmp::{max, min};
+   |
+24 -     use std::cmp::min;
+   |
+
+warning: 4 warnings; `cargo opinionate fix` can fix 2

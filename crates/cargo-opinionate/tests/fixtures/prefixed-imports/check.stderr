@@ -1,0 +1,81 @@
+warning[house::prefixed-imports]: `use Kind::Big` doesn't say where `Kind` is
+ --> crates/b/src/lib.rs:6:5
+  |
+6 | use Kind::Big;
+  |     ^^^^
+  |
+  = help: `Kind` is an item `crate` declares: write `self::Kind::Big`
+help: start the path with `self::`
+  |
+6 | use self::Kind::Big;
+  |     ++++++
+
+warning[house::prefixed-imports]: `use fmt::Debug` doesn't say where `fmt` is
+ --> crates/b/src/lib.rs:8:5
+  |
+8 | use fmt::Debug;
+  |     ^^^
+  |
+  = help: `fmt` is a name another `use` brings in: start this path where that one does
+
+warning[house::prefixed-imports]: `use one::First` doesn't say where `one` is
+ --> crates/b/src/lib.rs:9:5
+  |
+9 | use one::First;
+  |     ^^^
+  |
+  = help: `one` is a module `crate` declares: write `self::one::First`
+help: start the path with `self::`
+  |
+9 | use self::one::First;
+  |     ++++++
+
+warning[house::prefixed-imports]: `use two::Second` doesn't say where `two` is
+  --> crates/b/src/lib.rs:11:5
+   |
+11 | use two::{Second, Third};
+   |     ^^^
+   |
+   = help: `two` is a module `crate` declares: write `self::two::Second`
+help: start the path with `self::`
+   |
+11 | use self::two::{Second, Third};
+   |     ++++++
+
+warning[house::prefixed-imports]: `use one::First` doesn't say where `one` is
+  --> crates/b/src/lib.rs:28:9
+   |
+28 |     use one::First as Again;
+   |         ^^^
+   |
+   = help: `one` is a module `crate` declares: write `self::one::First`
+help: start the path with `self::`
+   |
+28 |     use self::one::First as Again;
+   |         ++++++
+
+warning[house::prefixed-imports]: `use support::Helper` doesn't say where `support` is
+ --> crates/b/tests/first.rs:3:5
+  |
+3 | use support::Helper;
+  |     ^^^^^^^
+  |
+  = help: `support` is a module `crate` declares: write `self::support::Helper`
+help: start the path with `self::`
+  |
+3 | use self::support::Helper;
+  |     ++++++
+
+warning[house::prefixed-imports]: `use inner::Helper` doesn't say where `inner` is
+ --> crates/b/tests/support/mod.rs:3:9
+  |
+3 | pub use inner::Helper;
+  |         ^^^^^
+  |
+  = help: `inner` is a module `crate::support` declares: write `self::inner::Helper`
+help: start the path with `self::`
+  |
+3 | pub use self::inner::Helper;
+  |         ++++++
+
+warning: 7 warnings; `cargo opinionate fix` can fix 6

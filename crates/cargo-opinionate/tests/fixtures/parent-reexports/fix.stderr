@@ -1,0 +1,83 @@
+warning[house::parent-reexports]: `crate::clash::clash` is `pub`, but `crate` doesn't re-export it
+ --> crates/b/src/clash.rs:1:8
+  |
+1 | pub fn clash() {}
+  |        ^^^^^
+  |
+  = help: `crate` already has something named `clash` there, so it can't be re-exported under that name: rename one, or re-export it `as` another name
+
+warning[house::parent-reexports]: `crate::hidden::leaf::deep` is `pub`, but `crate::hidden` doesn't re-export it
+ --> crates/b/src/hidden/leaf.rs:1:8
+  |
+1 | pub fn deep() {}
+  |        ^^^^
+  |
+  = help: nothing outside `leaf` that this rule can see refers to it, and `crate::hidden` doesn't export it, so a re-export would go unused: narrow it to `pub(super)` or less if nothing else needs it, or re-export it
+
+warning[house::parent-reexports]: `crate::shape::Square` is `pub`, but `crate` doesn't re-export it
+  --> crates/b/src/shape.rs:2:12
+   |
+ 2 | pub struct Square;
+   |            ^^^^^^
+   |
+   = help: re-export it, `pub use self::shape::Square;` in `crate`, and refer to it through there
+help: re-export `Square` from `crate` (should rustc then warn about it as public API, `private_interfaces` or `async_fn_in_trait` say, it isn't public API: narrow it to `pub(crate)`) (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+  --> crates/b/src/lib.rs:19:9
+   |
+19 - pub use self::shape::Circle;
+19 + pub use self::shape::{Circle, Square};
+   |
+
+warning[house::parent-reexports]: `crate::unix::sys` is `pub`, but `crate` doesn't re-export it
+  --> crates/b/src/unix.rs:1:8
+   |
+ 1 | pub fn sys() {}
+   |        ^^^
+   |
+   = help: re-export it, `pub use self::unix::sys;` in `crate`, and refer to it through there
+help: re-export `sys` from `crate` (should rustc then warn about it as public API, `private_interfaces` or `async_fn_in_trait` say, it isn't public API: narrow it to `pub(crate)`) (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+  --> crates/b/src/lib.rs:19:29
+   |
+19 ~ pub use self::shape::Circle;
+20 + #[cfg(unix)]
+21 + pub use self::unix::sys;
+   |
+
+warning[house::parent-reexports]: `crate::util::helper` is used outside `util`, but `crate` doesn't re-export it
+  --> crates/b/src/util.rs:1:15
+   |
+ 1 | pub(crate) fn helper() {}
+   |               ^^^^^^
+   |
+   = help: re-export it, `pub(crate) use self::util::helper;` in `crate`, and refer to it through there
+help: re-export `helper` from `crate` (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+  --> crates/b/src/lib.rs:19:29
+   |
+19 ~ pub use self::shape::Circle;
+20 + pub(crate) use self::util::helper;
+   |
+
+warning[house::parent-reexports]: `crate::windows::sys` is `pub`, but `crate` doesn't re-export it
+  --> crates/b/src/windows.rs:1:8
+   |
+ 1 | pub fn sys() {}
+   |        ^^^
+   |
+   = help: re-export it, `pub use self::windows::sys;` in `crate`, and refer to it through there
+help: re-export `sys` from `crate` (should rustc then warn about it as public API, `private_interfaces` or `async_fn_in_trait` say, it isn't public API: narrow it to `pub(crate)`) (an unsafe fix: `cargo opinionate fix --unsafe-fixes` applies it)
+  --> crates/b/src/lib.rs:19:29
+   |
+19 ~ pub use self::shape::Circle;
+20 + #[cfg(windows)]
+21 + pub use self::windows::sys;
+   |
+
+warning[house::parent-reexports]: `crate::shared::Thing` is used outside `shared`, but `crate` doesn't re-export it
+ --> crates/d/src/shared.rs:1:19
+  |
+1 | pub(crate) struct Thing;
+  |                   ^^^^^
+  |
+  = help: the paths reaching it are in files another crate (a binary, say) has as modules too, so they can't go through a re-export in `crate` alone and it would go unused: have that crate use the library rather than declare the same modules
+
+warning: 7 warnings; `cargo opinionate fix --unsafe-fixes` can fix 4

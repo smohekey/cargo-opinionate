@@ -1,0 +1,10 @@
+[package]
+name = "c"
+edition.workspace = true
+version.workspace = true
+
+[lib]
+proc-macro = true
+
+[lints]
+workspace = true
