@@ -30,7 +30,7 @@ pub(crate) use self::{
 	lint_level::LintLevel,
 	module_scope::{DeclaredItem, ModuleScope, Reexport, same_cfg},
 	source_paths::{
-		block_scope, block_uses, child_named, leading_colons, segments, walk, written_paths,
+		block_scope, block_uses, child_named, declaring, leading_colons, segments, walk, written_paths,
 	},
 	source_support::{
 		Site, SiteKind, after_line, byte_range, has_comment, indent_at, is_external, is_within,

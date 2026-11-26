@@ -8,7 +8,7 @@ use opinionate::{
 	},
 };
 
-use crate::segment_text;
+use crate::{ModuleScope, segment_text};
 
 /// Where a path leads through modules: the crate it walks, the modules it steps into, and how many
 /// of its segments those take; the rest name something in the last of them.
@@ -78,6 +78,89 @@ pub(crate) fn walk(
 		consumed,
 		into_library,
 	})
+}
+
+/// What `segments`, a `use` path or a path written in module `module` of crate `krate`, names: the
+/// module declaring it and the name it's declared by, following the `use`s that bring it in (up to
+/// 16 of them); None when that's outside the crate or can't be found. A module named whole is
+/// named by the module declaring it. Segments past the item (an associated item) are left off.
+pub(crate) fn resolve(
+	tree: &SourceTree,
+	krate: usize,
+	scopes: &[ModuleScope],
+	module: usize,
+	segments: &[String],
+) -> Option<(usize, String)> {
+	resolve_from(tree, krate, scopes, module, segments, 0)
+}
+
+/// The module declaring what `segments`, written in module `module` of crate `krate`, names, as
+/// [`resolve`] tells.
+pub(crate) fn declaring(
+	tree: &SourceTree,
+	krate: usize,
+	scopes: &[ModuleScope],
+	module: usize,
+	segments: &[String],
+) -> Option<usize> {
+	resolve(tree, krate, scopes, module, segments).map(|(declaring, _)| declaring)
+}
+
+fn resolve_from(
+	tree: &SourceTree,
+	krate: usize,
+	scopes: &[ModuleScope],
+	module: usize,
+	segments: &[String],
+	depth: usize,
+) -> Option<(usize, String)> {
+	if depth > 16 {
+		return None;
+	}
+	let walked = walk(tree, krate, module, segments)?;
+	if walked.krate != krate {
+		return None;
+	}
+	let source = &tree.crates()[krate];
+	let at = walked.last();
+	if walked.consumed == segments.len() {
+		let named = source.module(at);
+		return Some((named.parent()?, named.name()?.to_owned()));
+	}
+	bound_in(
+		tree,
+		krate,
+		scopes,
+		at,
+		&segments[walked.consumed],
+		segments,
+		depth,
+	)
+}
+
+/// What `name` names in module `at`: an item it declares, or what one of its `use`s brings in,
+/// other than the one `segments`, being resolved, is.
+fn bound_in(
+	tree: &SourceTree,
+	krate: usize,
+	scopes: &[ModuleScope],
+	at: usize,
+	name: &str,
+	segments: &[String],
+	depth: usize,
+) -> Option<(usize, String)> {
+	let scope = &scopes[at];
+	if scope.declares(name) || scope.declares_macro(name) {
+		return Some((at, name.to_owned()));
+	}
+	scope
+		.uses
+		.iter()
+		.flat_map(|scope_use| &scope_use.entries)
+		.find(|entry| {
+			entry.bound() == Some(name) && !entry.leading_colons && entry.segments != segments
+		})
+		.and_then(|entry| resolve_from(tree, krate, scopes, at, &entry.segments, depth + 1))
 }
 
 /// The child module of `module` named `name`.

@@ -1,6 +1,6 @@
 use opinionate::{Report, Rule, SourceCrate, SourceTree, Workspace, syntax::AstNode};
 
-use crate::{ItemVisibility, ModuleScope, is_within, scopes, source_diagnostic, walk};
+use crate::{ItemVisibility, ModuleScope, declaring, is_within, scopes, source_diagnostic, walk};
 
 /// A module re-exports only from its own child modules, or its own items: what a child declares,
 /// or what the child re-exports in turn, pulled up a level (a crate root's facade). It doesn't
@@ -141,7 +141,7 @@ fn reach(
 			at,
 		});
 	}
-	let declaring = declaring(tree, krate, scopes, module, segments, 0)?;
+	let declaring = declaring(tree, krate, scopes, module, segments)?;
 	if declaring == module || source.module(declaring).parent() == Some(module) {
 		return None;
 	}
@@ -152,42 +152,4 @@ fn reach(
 fn own_child(source: &SourceCrate, module: usize, inner: usize) -> Option<usize> {
 	std::iter::successors(Some(inner), |&at| source.module(at).parent())
 		.find(|&at| source.module(at).parent() == Some(module))
-}
-
-/// The module declaring what `segments`, written in module `module` of crate `krate`, names,
-/// following the `use`s that bring it in; None when that's outside the crate or can't be found.
-/// For a module, it's the module declaring it.
-fn declaring(
-	tree: &SourceTree,
-	krate: usize,
-	scopes: &[ModuleScope],
-	module: usize,
-	segments: &[String],
-	depth: usize,
-) -> Option<usize> {
-	if depth > 16 {
-		return None;
-	}
-	let walked = walk(tree, krate, module, segments)?;
-	if walked.krate != krate {
-		return None;
-	}
-	let source = &tree.crates()[krate];
-	if walked.consumed == segments.len() {
-		return source.module(walked.last()).parent();
-	}
-	let at = walked.last();
-	let name = &segments[walked.consumed];
-	let scope = &scopes[at];
-	if scope.declares(name) || scope.declares_macro(name) {
-		return Some(at);
-	}
-	scope
-		.uses
-		.iter()
-		.flat_map(|scope_use| &scope_use.entries)
-		.find(|entry| {
-			entry.bound() == Some(name.as_str()) && !entry.leading_colons && entry.segments != segments
-		})
-		.and_then(|entry| declaring(tree, krate, scopes, at, &entry.segments, depth + 1))
 }
