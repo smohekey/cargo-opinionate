@@ -137,16 +137,9 @@ async fn status<H: HashAlgorithm>(
 		global: attributes.global,
 	})
 	.with_submodule_probe(probe.clone());
-	// A sparse index folds folders outside the sparse checkout into single entries, which gitana's
-	// status doesn't unfold, so what it said would be wrong.
+	// The status refuses what git's does (a bad `diff.ignoreSubmodules`), and a sparse index, whose
+	// folder entries gitana doesn't unfold, in this repository or a submodule.
 	let index = tree.load_index().await?;
-	if index
-		.entries
-		.iter()
-		.any(|entry| entry.mode & 0o170000 == 0o040000)
-	{
-		bail!("the repository has a sparse index, whose status gitana can't read yet");
-	}
 	// The status doesn't cover a folder outside the work tree, or one in another repository inside
 	// it, unless that repository is a submodule.
 	let mut known = HashMap::from([(top.clone(), gitlinks(&index))]);

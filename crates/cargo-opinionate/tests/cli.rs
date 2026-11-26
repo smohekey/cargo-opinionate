@@ -703,3 +703,56 @@ error: part of the workspace is outside the git work tree `fix` checks
 "#]]);
 	assert_eq!(fs::read_to_string(&manifest).unwrap(), before);
 }
+
+#[test]
+fn fix_refuses_a_bad_diff_ignore_submodules_as_git_status_does() {
+	let dir = committed("inherit-workspace-package");
+	git(root(&dir), &["config", "diff.ignoreSubmodules", "bogus"]);
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: couldn't read the git status of the work tree
+ |
+ = note: bad --ignore-submodules argument: bogus
+ = note: pass `--allow-dirty` to fix anyway
+
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+	opinionate(root(&dir), &["fix", "--allow-dirty"])
+		.assert()
+		.success();
+	assert!(manifest_of_a(&dir).contains("edition.workspace = true"));
+}
+
+#[test]
+fn fix_refuses_a_sparse_index() {
+	let dir = committed("inherit-workspace-package");
+	fs::create_dir_all(root(&dir).join("docs")).unwrap();
+	fs::write(root(&dir).join("docs/notes.md"), "notes\n").unwrap();
+	git(root(&dir), &["add", "-A"]);
+	git(root(&dir), &["commit", "-q", "-m", "docs"]);
+	git(
+		root(&dir),
+		&[
+			"sparse-checkout",
+			"set",
+			"--cone",
+			"--sparse-index",
+			"crates",
+		],
+	);
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: couldn't read the git status of the work tree
+ |
+ = note: the index is a sparse index, which gitana's status can't read yet
+ = note: pass `--allow-dirty` to fix anyway
+
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+}

@@ -17,15 +17,15 @@ cargo_metadata = "0.23.1"
 clap = { version = "4.6.7", features = ["derive"] }
 # gitana, pinned to a revision: `fix` uses it to refuse a dirty work tree. Its crates aren't on
 # crates.io, so the crates that depend on it (opinionate-cli, cargo-opinionate) can't be published.
-gitana-config = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
-gitana-config-native = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
-gitana-file-store-local = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
-gitana-object = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
-gitana-object-store = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
-gitana-repository = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
-gitana-repository-layout = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
-gitana-submodule-probe = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
-gitana-worktree = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "b624c27003a3aee1c6af80046a13a8bafab16767" }
+gitana-config = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be" }
+gitana-config-native = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be" }
+gitana-file-store-local = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be" }
+gitana-object = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be" }
+gitana-object-store = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be" }
+gitana-repository = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be" }
+gitana-repository-layout = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be" }
+gitana-submodule-probe = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be" }
+gitana-worktree = { version = "0.1.0", git = "https://github.com/smohekey/gitana", rev = "d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be" }
 opinionate = { version = "0.1.0", path = "crates/opinionate" }
 opinionate-cli = { version = "0.1.0", path = "crates/opinionate-cli" }
 opinionate-house = { version = "0.1.0", path = "crates/opinionate-house" }
