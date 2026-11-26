@@ -401,7 +401,7 @@ dependencies = [
 [[package]]
 name = "gitana-config"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "thiserror",
 ]
@@ -409,7 +409,7 @@ dependencies = [
 [[package]]
 name = "gitana-config-native"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "anyhow",
  "cap-fs-ext",
@@ -423,12 +423,12 @@ dependencies = [
 [[package]]
 name = "gitana-diff"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 
 [[package]]
 name = "gitana-file-store"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "gitana-path",
  "thiserror",
@@ -438,7 +438,7 @@ dependencies = [
 [[package]]
 name = "gitana-file-store-local"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
@@ -455,7 +455,7 @@ dependencies = [
 [[package]]
 name = "gitana-fs-native"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
@@ -467,7 +467,7 @@ dependencies = [
 [[package]]
 name = "gitana-identity"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "anyhow",
  "gitana-config",
@@ -476,7 +476,7 @@ dependencies = [
 [[package]]
 name = "gitana-object"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "encoding_rs",
  "flate2",
@@ -489,7 +489,7 @@ dependencies = [
 [[package]]
 name = "gitana-object-store"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "gitana-file-store",
  "gitana-object",
@@ -500,7 +500,7 @@ dependencies = [
 [[package]]
 name = "gitana-path"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "thiserror",
 ]
@@ -508,7 +508,7 @@ dependencies = [
 [[package]]
 name = "gitana-repository"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "anyhow",
  "gitana-config",
@@ -525,7 +525,7 @@ dependencies = [
 [[package]]
 name = "gitana-repository-layout"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "gitana-config",
  "thiserror",
@@ -535,7 +535,7 @@ dependencies = [
 [[package]]
 name = "gitana-submodule-probe"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "anyhow",
  "cap-std",
@@ -554,7 +554,7 @@ dependencies = [
 [[package]]
 name = "gitana-worktree"
 version = "0.1.0"
-source = "git+https://github.com/smohekey/gitana?rev=d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be#d9a819fb50aac1a5bffd10e94eee2c5a9d0db9be"
+source = "git+https://github.com/smohekey/gitana?rev=ec72f46fd47814feb35a4b1947ad3a7d780f6ee9#ec72f46fd47814feb35a4b1947ad3a7d780f6ee9"
 dependencies = [
  "anyhow",
  "gitana-config",
