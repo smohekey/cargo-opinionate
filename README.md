@@ -22,14 +22,16 @@ cargo opinionate fix     # apply the fixes that keep behaviour the same, then re
 cargo opinionate rules   # list the rules and the level each runs at
 ```
 
-`check` exits with 1 when a finding is at `deny`, and with 2 when the workspace or its config can't
-be loaded. `--message-format json` writes rustc's diagnostic JSON to stdout instead of text.
+`check` exits with 1 when a finding is at `deny`, and with 2 when the workspace, its config or its
+Rust source can't be read. `--message-format json` writes rustc's diagnostic JSON to stdout instead of text.
 
 Each fix is either safe, keeping the build and its behaviour the same, or unsafe: inheriting a
 different edition, say, or turning on lints that may report new warnings. `fix` applies the safe
-ones, and `fix --unsafe-fixes` the unsafe ones too. `fix` rewrites manifests, so it refuses a work
-tree with uncommitted changes (`--allow-dirty`) or one outside version control (`--allow-no-vcs`).
-It counts changes as `git status` does, inside submodules too, with their ignore settings.
+ones, and `fix --unsafe-fixes` the unsafe ones too. It then formats the Rust files it changed, and
+only those, as `cargo fmt` would (`$RUSTFMT` names the rustfmt to run). `fix` rewrites files, so it
+refuses a work tree with uncommitted changes (`--allow-dirty`) or one outside version control
+(`--allow-no-vcs`). It counts changes as `git status` does, inside submodules too, with their
+ignore settings.
 
 ## Rules
 
@@ -42,6 +44,14 @@ The `house` ruleset:
 | `house::workspace-dependencies` | Members take each dependency from `[workspace.dependencies]` with `dep.workspace = true`. |
 | `house::versioned-internal-dependencies` | A path dependency on a workspace member also states its version. |
 | `house::required-clippy-lints` | The workspace enables clippy's `self_named_module_files`, `wildcard_imports` and `disallowed_macros`, and its `clippy.toml` disallows `async_trait::async_trait`. |
+| `house::prefixed-imports` | A `use` of something in the crate starts with `self::`, `super::` or `crate::`. |
+| `house::grouped-imports` | The imports from one module are one `use`, as rustfmt's `imports_granularity = "Module"` groups them. |
+| `house::parent-reexports` | A module re-exports the `pub` items of the private modules it declares, and the `pub(crate)` ones used outside them (library crates). |
+| `house::reexported-paths` | A path reaches an item through its parent's re-export, `crate::a::Bar`, not through the child declaring it, `crate::a::foo::Bar`. |
+| `house::foreign-reexports` | A module re-exports only its own items and what its own child modules declare or re-export. |
+
+The source rules read the syntax, so they don't see paths inside macro calls, the names a glob
+brings in, or modules a macro generates, and edition 2015 crates are left out.
 
 Conventions clippy already checks aren't checked again: `required-clippy-lints` makes sure clippy is
 told to check them.
@@ -64,6 +74,12 @@ rule = "house::workspace-dependencies"
 package = "my-host"
 dependency = "cap-std-host"                 # optional: only this dependency
 reason = "Needs cap-std 3.x; the workspace is on 4.x."
+
+[[exceptions]]
+rule = "house::foreign-reexports"
+package = "my-api"
+file = "crates/my-api/src/prelude.rs"       # optional: only this file, from the workspace root
+reason = "The prelude gathers the common items in one place on purpose."
 ```
 
 An unknown key or rule, or an exception without a reason, is an error; an exception that no longer
@@ -79,6 +95,10 @@ fn main() -> std::process::ExitCode {
     opinionate_cli::main([opinionate_house::ruleset(), my_rules::ruleset()])
 }
 ```
+
+A rule about Rust source reads `Workspace::sources()`: each target's crate, its modules as rustc
+finds them, and their files, parsed with rust-analyzer's parser. `opinionate` re-exports the exact
+version it uses as `opinionate::syntax`, so a ruleset always builds against the same one.
 
 The workspace's crates:
 
