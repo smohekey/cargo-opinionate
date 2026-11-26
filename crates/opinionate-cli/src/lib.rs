@@ -13,6 +13,7 @@ mod cargo;
 mod command;
 mod message_format;
 mod output;
+mod rustfmt;
 mod sources;
 mod vcs;
 mod vcs_state;
@@ -28,6 +29,7 @@ pub(crate) use self::{
 	command::{CheckArgs, FixArgs, RulesArgs},
 	message_format::MessageFormat,
 	output::Output,
+	rustfmt::format_files,
 	sources::Sources,
 	vcs_state::VcsState,
 	workspace_args::WorkspaceArgs,

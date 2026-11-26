@@ -6,7 +6,9 @@ use crate::{DENIED, FAILED, Output, VcsState, WorkspaceArgs, apply, load, vcs};
 
 /// The most times `fix` checks and fixes again, for fixes that had to wait for another's edits
 /// (several moving dependencies to the same place in the root manifest, say). It stops sooner, as
-/// soon as a round has nothing left to apply; a round takes milliseconds.
+/// soon as a round has nothing left to apply. A round reloads the workspace and, when a source rule
+/// runs, reparses its Rust source and checks it again: about a second for gitana's 670 files, in a
+/// release build (measured 2026-11-26).
 const ROUNDS: usize = 100;
 
 /// `cargo opinionate fix`.
@@ -63,6 +65,24 @@ impl FixArgs {
 					output.failure(&format!("couldn't write a fix: {error}"), &[]);
 					return ExitCode::from(FAILED);
 				}
+			}
+			workspace = match Workspace::load(self.workspace.manifest_path.as_deref()) {
+				Ok(workspace) => workspace,
+				Err(error) => {
+					output.fixed(&fixed);
+					output.error(&error);
+					return ExitCode::from(FAILED);
+				}
+			};
+		}
+		// The Rust files fixed are formatted as `cargo fmt` would, and the workspace read again for the
+		// last check, since they changed again.
+		if fixed
+			.keys()
+			.any(|file| file.extension().is_some_and(|extension| extension == "rs"))
+		{
+			for warning in crate::format_files(fixed.keys(), &workspace) {
+				output.warning(&warning);
 			}
 			workspace = match Workspace::load(self.workspace.manifest_path.as_deref()) {
 				Ok(workspace) => workspace,
