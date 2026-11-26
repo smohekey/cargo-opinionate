@@ -13,7 +13,7 @@ use gitana_object_store::ObjectStore;
 use gitana_repository::Repository;
 use gitana_repository_layout::RepositoryLayout;
 use gitana_submodule_probe::NativeSubmoduleProbe;
-use gitana_worktree::{Index, OutsideAttributes, WorkTree};
+use gitana_worktree::{Index, OutsideAttributes, Status, WorkTree};
 
 use opinionate::{Member, Workspace};
 
@@ -143,18 +143,42 @@ async fn status<H: HashAlgorithm>(
 	// The status doesn't cover a folder outside the work tree, or one in another repository inside
 	// it, unless that repository is a submodule.
 	let mut known = HashMap::from([(top.clone(), gitlinks(&index))]);
-	let (mut outside, mut nested) = (Vec::new(), Vec::new());
+	let (mut outside, mut nested, mut covered) = (Vec::new(), Vec::new(), Vec::new());
 	for folder in written {
 		if !folder.starts_with(&top) {
 			outside.push(relative(folder, root));
 		} else if in_other_repository(&top, folder, &mut known).await? {
 			nested.push(relative(folder, root));
+		} else {
+			covered.push(folder);
 		}
 	}
-	if !outside.is_empty() || !nested.is_empty() {
-		return Ok((VcsState::OutsideWorkTree { outside, nested }, Vec::new()));
-	}
 	let status = tree.status(excludes.as_deref()).await?;
+	// A folder the repository ignores, nothing in it tracked nor listed as untracked, is as good as
+	// outside version control: the repository's changes elsewhere are nothing to do with it.
+	let ignored: Vec<String> = covered
+		.into_iter()
+		.filter(|folder| is_ignored(&git_relative(folder, &top), &index, &status))
+		.map(|folder| relative(folder, root))
+		.collect();
+	if !written.is_empty() && ignored.len() == written.len() {
+		return Ok((
+			VcsState::Ignored {
+				repository: top.display().to_string(),
+			},
+			Vec::new(),
+		));
+	}
+	if !outside.is_empty() || !nested.is_empty() || !ignored.is_empty() {
+		return Ok((
+			VcsState::OutsideWorkTree {
+				outside,
+				nested,
+				ignored,
+			},
+			Vec::new(),
+		));
+	}
 	let state = if status.changed.is_empty() && status.untracked.is_empty() {
 		VcsState::Clean
 	} else {
@@ -223,6 +247,47 @@ async fn gitlinks_in<H: HashAlgorithm>(
 		mount.to_path_buf(),
 	);
 	Ok(gitlinks(&tree.load_index().await?))
+}
+
+/// Whether the folder at `path` (from the top of the work tree, `/`-separated) is ignored: it's below
+/// the top, nothing in it is in `index` (nor is it in a submodule), and `status` lists nothing
+/// untracked in it or around it.
+/// gitana has no ignore query of its own, but a folder holding a manifest is in one list or the
+/// other unless the repository ignores it.
+fn is_ignored<H: HashAlgorithm>(path: &[u8], index: &Index<H>, status: &Status) -> bool {
+	if path.is_empty() {
+		return false;
+	}
+	let inside =
+		|entry: &[u8]| entry == path || entry.starts_with(path) && entry.get(path.len()) == Some(&b'/');
+	// A folder in a submodule is under the gitlink above it, which the status looks inside.
+	let tracked = index.entries.iter().any(|entry| {
+		let entry_path = entry.path.as_bytes();
+		inside(entry_path)
+			|| entry.mode & 0o170000 == 0o160000
+				&& path.starts_with(entry_path)
+				&& path.get(entry_path.len()) == Some(&b'/')
+	});
+	let untracked = status.untracked.iter().any(|entry| {
+		let entry_path = entry.path.as_bytes();
+		inside(entry_path)
+			|| entry.directory
+				&& path.starts_with(entry_path)
+				&& path.get(entry_path.len()) == Some(&b'/')
+	});
+	!tracked && !untracked
+}
+
+/// `folder`, inside the work tree at `top`, as a git path: `/`-separated, from the top.
+fn git_relative(folder: &Path, top: &Path) -> Vec<u8> {
+	folder
+		.strip_prefix(top)
+		.unwrap_or(folder)
+		.components()
+		.map(|component| component.as_os_str().to_string_lossy().into_owned())
+		.collect::<Vec<_>>()
+		.join("/")
+		.into_bytes()
 }
 
 /// The paths of the gitlinks (submodules) in `index`.

@@ -136,6 +136,17 @@ impl FixArgs {
 						.into(),
 				],
 			)),
+			Ok(VcsState::Ignored { repository }) if !self.allow_no_vcs => Err((
+				format!(
+					"the git repository at {repository} ignores the workspace at {}",
+					workspace.root().display()
+				),
+				vec![
+					"`fix` rewrites files, so it wants them in version control first; pass \
+					 `--allow-no-vcs` to fix anyway"
+						.into(),
+				],
+			)),
 			Ok(VcsState::Dirty(files)) if !self.allow_dirty => {
 				let mut notes = vec![
 					"`fix` rewrites files, so it wants the work tree clean first; commit or stash \
@@ -145,7 +156,11 @@ impl FixArgs {
 				notes.extend(files.into_iter().map(|file| format!("changed: {file}")));
 				Err(("the work tree has uncommitted changes".into(), notes))
 			}
-			Ok(VcsState::OutsideWorkTree { outside, nested }) if !self.allow_dirty => {
+			Ok(VcsState::OutsideWorkTree {
+				outside,
+				nested,
+				ignored,
+			}) if !self.allow_dirty => {
 				let mut notes = vec![
 					"`fix` wants every file it rewrites in a clean work tree first; pass \
 					 `--allow-dirty` to fix anyway"
@@ -160,6 +175,11 @@ impl FixArgs {
 					nested
 						.into_iter()
 						.map(|folder| format!("in another repository: {folder}")),
+				);
+				notes.extend(
+					ignored
+						.into_iter()
+						.map(|folder| format!("ignored by the repository: {folder}")),
 				);
 				Err((
 					"part of the workspace is outside the git work tree `fix` checks".into(),

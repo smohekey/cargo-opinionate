@@ -679,6 +679,87 @@ error: part of the workspace is outside the git work tree `fix` checks
 	);
 }
 
+/// Copy the folder `from`, and everything in it, to `to`.
+fn copy_tree(from: &Path, to: &Path) {
+	fs::create_dir_all(to).unwrap();
+	for entry in fs::read_dir(from).unwrap() {
+		let path = entry.unwrap().path();
+		let target = to.join(path.file_name().unwrap());
+		if path.is_dir() {
+			copy_tree(&path, &target);
+		} else {
+			fs::copy(&path, &target).unwrap();
+		}
+	}
+}
+
+/// A workspace in a folder its repository ignores (a copy under another project's `target/`, say)
+/// is as good as outside version control: the repository's own changes don't stop `fix`, but
+/// `--allow-no-vcs` is wanted, as with no repository at all.
+#[test]
+fn fix_treats_a_workspace_the_repository_ignores_as_outside_version_control() {
+	let dir = DirRoot::mutable_temp().unwrap();
+	let top = root(&dir).canonicalize().unwrap();
+	fs::write(top.join(".gitignore"), "/ignored/\n").unwrap();
+	git(&top, &["init", "-q"]);
+	git(&top, &["add", "-A"]);
+	git(&top, &["commit", "-q", "-m", "top"]);
+	fs::write(top.join("notes.txt"), "uncommitted\n").unwrap();
+	let workspace = top.join("ignored/ws");
+	copy_tree(
+		&Path::new(FIXTURES).join("inherit-workspace-package/in"),
+		&workspace,
+	);
+	let manifest = workspace.join("crates/a/Cargo.toml");
+	let before = fs::read_to_string(&manifest).unwrap();
+	let args = ["fix", "--manifest-path", "ignored/ws/Cargo.toml"];
+	opinionate(&top, &args).assert().code(2).stderr_eq(str![[r#"
+error: the git repository at [ROOT] ignores the workspace at [ROOT]/ignored/ws
+ |
+ = note: `fix` rewrites files, so it wants them in version control first; pass `--allow-no-vcs` to fix anyway
+
+"#]]);
+	assert_eq!(fs::read_to_string(&manifest).unwrap(), before);
+	opinionate(&top, &[&args[..], &["--allow-no-vcs"]].concat())
+		.assert()
+		.success();
+	assert!(
+		fs::read_to_string(&manifest)
+			.unwrap()
+			.contains("edition.workspace = true")
+	);
+}
+
+#[test]
+fn fix_refuses_a_member_the_repository_ignores() {
+	let dir = DirRoot::mutable_temp().unwrap();
+	let top = root(&dir);
+	// The root is tracked; its member is in a folder it ignores.
+	let manifest = workspace_with_member_at(top, "root/vendored");
+	fs::write(top.join("root/.gitignore"), "/vendored/\n").unwrap();
+	git(
+		&top.join("root"),
+		&["rm", "-r", "-q", "--cached", "vendored"],
+	);
+	git(&top.join("root"), &["add", "-A"]);
+	git(
+		&top.join("root"),
+		&["commit", "-q", "-m", "ignore vendored"],
+	);
+	let before = fs::read_to_string(&manifest).unwrap();
+	opinionate(&top.join("root"), &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: part of the workspace is outside the git work tree `fix` checks
+ |
+ = note: `fix` wants every file it rewrites in a clean work tree first; pass `--allow-dirty` to fix anyway
+ = note: ignored by the repository: vendored
+
+"#]]);
+	assert_eq!(fs::read_to_string(&manifest).unwrap(), before);
+}
+
 #[test]
 fn fix_refuses_a_member_in_a_nested_repository() {
 	let dir = DirRoot::mutable_temp().unwrap();
