@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use super::{Config, Diagnostic, Error, Findings, Level, Report, Rule, Ruleset, Workspace};
 
@@ -55,6 +55,9 @@ impl Linter {
 		let exceptions = self.config.exceptions();
 		let mut matched = vec![false; exceptions.len()];
 		let mut diagnostics = Vec::new();
+		// A file shared by several crates (a `tests/support/mod.rs`) is checked in each; it's
+		// reported once.
+		let mut seen = HashSet::new();
 		for (id, rule) in self.all_rules() {
 			let level = self.level(&id, rule);
 			if level == Level::Allow {
@@ -76,7 +79,15 @@ impl Linter {
 						excepted = true;
 					}
 				}
-				if !excepted {
+				let key = (
+					diagnostic.rule.clone(),
+					diagnostic
+						.span
+						.as_ref()
+						.map(|span| (span.file.clone(), span.range.clone())),
+					diagnostic.message.clone(),
+				);
+				if !excepted && seen.insert(key) {
 					diagnostics.push(diagnostic);
 				}
 			}
@@ -91,6 +102,7 @@ impl Linter {
 		Findings {
 			diagnostics,
 			unmatched,
+			source_error: workspace.source_error(),
 		}
 	}
 

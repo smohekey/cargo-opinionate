@@ -29,6 +29,9 @@ gitana-worktree = { version = "0.1.0", git = "https://github.com/smohekey/gitana
 opinionate = { version = "0.1.0", path = "crates/opinionate" }
 opinionate-cli = { version = "0.1.0", path = "crates/opinionate-cli" }
 opinionate-house = { version = "0.1.0", path = "crates/opinionate-house" }
+# rust-analyzer's parser, for the source rules. Published weekly as 0.0.x, so pinned exactly; `opinionate`
+# re-exports it as `opinionate::syntax`, and upgrading it is a breaking change to the framework.
+ra_ap_syntax = "=0.0.364"
 serde_json = "1.0.154"
 snapbox = "1.2.2"
 thiserror = "2.0.21"

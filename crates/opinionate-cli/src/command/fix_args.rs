@@ -42,6 +42,12 @@ impl FixArgs {
 		let mut fixed: BTreeMap<PathBuf, usize> = BTreeMap::new();
 		for _ in 0..ROUNDS {
 			let findings = linter.check(&workspace);
+			// With source a rule couldn't read, what it would fix is unknown; nothing more is written.
+			if let Some(error) = &findings.source_error {
+				output.fixed(&fixed);
+				output.error(error);
+				return ExitCode::from(FAILED);
+			}
 			let chosen = apply::choose(&findings.diagnostics, self.unsafe_fixes);
 			if chosen.is_empty() {
 				break;
@@ -71,6 +77,10 @@ impl FixArgs {
 		let findings = linter.check(&workspace);
 		output.findings(&findings, linter.config());
 		output.summary(&findings);
+		if let Some(error) = &findings.source_error {
+			output.error(error);
+			return ExitCode::from(FAILED);
+		}
 		if findings.denied() {
 			ExitCode::from(DENIED)
 		} else {

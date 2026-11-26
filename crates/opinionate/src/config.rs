@@ -87,8 +87,11 @@ impl Config {
 							"`exceptions` must be an array of tables (`[[exceptions]]`)".into(),
 						)
 					})?;
+					let root = file.path().parent().unwrap_or(Path::new(""));
 					for (table, span) in tables {
-						config.exceptions.push(exception(table, span, &invalid)?);
+						config
+							.exceptions
+							.push(exception(table, span, root, &invalid)?);
 					}
 				}
 				other => {
@@ -143,13 +146,16 @@ impl Config {
 	}
 }
 
-/// The exception in `table`, which is at `span`.
+/// The exception in `table`, which is at `span`; a `file` in it is relative to `root`, the workspace's
+/// root folder.
 fn exception(
 	table: &dyn TableLike,
 	span: Option<Range<usize>>,
+	root: &Path,
 	invalid: &impl Fn(Option<Range<usize>>, String) -> Error,
 ) -> Result<Exception, Error> {
-	let (mut rule, mut package, mut dependency, mut reason) = (None, None, None, None);
+	let (mut rule, mut package, mut dependency, mut file, mut reason) =
+		(None, None, None, None, None);
 	for (key, item) in table.iter() {
 		let name_span = key_span(table, key);
 		let Some(text) = item.as_str() else {
@@ -162,13 +168,14 @@ fn exception(
 			"rule" => &mut rule,
 			"package" => &mut package,
 			"dependency" => &mut dependency,
+			"file" => &mut file,
 			"reason" => &mut reason,
 			other => {
 				return Err(invalid(
 					name_span,
 					format!(
 						"unknown key `{other}` in an exception: it takes `rule`, `package`, \
-						 `dependency` and `reason`"
+						 `dependency`, `file` and `reason`"
 					),
 				));
 			}
@@ -190,6 +197,7 @@ fn exception(
 		rule,
 		package,
 		dependency,
+		file: file.map(|file| super::normalize(&root.join(file))),
 		reason,
 		span,
 	})
