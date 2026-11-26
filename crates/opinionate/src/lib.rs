@@ -15,6 +15,7 @@ mod diagnostic;
 mod edit;
 mod error;
 mod exception;
+mod files;
 mod findings;
 mod fix;
 mod level;
@@ -57,4 +58,4 @@ pub use self::{
 	toml_file::TomlFile,
 	workspace::Workspace,
 };
-pub(crate) use self::{target::targets_of, workspace::normalize};
+pub(crate) use self::{files::Files, target::targets_of, workspace::normalize};

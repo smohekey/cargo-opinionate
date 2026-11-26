@@ -11,32 +11,10 @@ use opinionate::{
 	},
 };
 
-use crate::{ModuleScope, UseEntry, block_uses, entries, leading_colons, segments, written_paths};
-
-/// A path a crate writes, and where: an entry of a `use`, or a path in a type, an expression or a
-/// pattern.
-#[derive(Clone, Debug)]
-pub(crate) struct Site {
-	/// The index of the module it's written in.
-	pub(crate) module: usize,
-	pub(crate) segments: Vec<String>,
-	/// Each segment's node.
-	pub(crate) nodes: Vec<ast::PathSegment>,
-	pub(crate) leading_colons: bool,
-	pub(crate) kind: SiteKind,
-}
-
-#[derive(Clone, Debug)]
-pub(crate) enum SiteKind {
-	/// An entry of a `use`: one of the module's own, at its `use` and entry index in the module's
-	/// scope, or one in a block (`at` None).
-	Use {
-		entry: UseEntry,
-		at: Option<(usize, usize)>,
-	},
-	/// A path in a type, an expression or a pattern.
-	Written,
-}
+use crate::{
+	ModuleScope, Site, SiteKind, UseEntry, block_uses, entries, leading_colons, segments,
+	written_paths,
+};
 
 /// Each module's scope in crate `krate`, in module order.
 pub(crate) fn scopes(tree: &SourceTree, krate: usize) -> Vec<ModuleScope> {

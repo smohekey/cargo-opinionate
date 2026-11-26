@@ -3,26 +3,14 @@ use std::collections::BTreeSet;
 use opinionate::{
 	Module, RustFile, SourceTree,
 	syntax::{
-		AstNode, TextRange,
+		AstNode,
 		ast::{self, HasAttrs, HasName, HasVisibility},
 	},
 };
 
-use crate::{ItemVisibility, UseEntry, entries, walk};
-
-/// An item a module declares: a struct, enum, union, trait, function, type alias, const, static or
-/// macro.
-#[derive(Clone, Debug)]
-pub(crate) struct DeclaredItem {
-	pub(crate) name: String,
-	pub(crate) visibility: ItemVisibility,
-	/// Its `cfg` predicates, as written.
-	pub(crate) cfg: Vec<String>,
-	/// Whether it's a macro, which isn't in the module's namespace for `self::` to name.
-	pub(crate) macro_def: bool,
-	/// Where its name is written.
-	pub(crate) range: TextRange,
-}
+use crate::{
+	DeclaredItem, HasVisibilityAndAttrs, ItemVisibility, Reexport, UseEntry, entries, walk,
+};
 
 /// One of a module's `use`s, flattened.
 #[derive(Clone, Debug)]
@@ -35,23 +23,6 @@ pub(crate) struct ScopeUse {
 	pub(crate) attrs: Vec<String>,
 	/// Its `cfg` predicates, as written.
 	pub(crate) cfg: Vec<String>,
-}
-
-/// A re-export of one of a module's children's items, `pub use self::child::Item;`, or of all of
-/// them, `pub use self::child::*;`.
-#[derive(Clone, Debug)]
-pub(crate) struct Reexport {
-	/// The child module's index.
-	pub(crate) child: usize,
-	/// The item's name in the child; None for a glob.
-	pub(crate) item: Option<String>,
-	/// The name it's re-exported as; None for a glob.
-	pub(crate) name: Option<String>,
-	pub(crate) visibility: ItemVisibility,
-	/// The `cfg`s the `use` is under, as written.
-	pub(crate) cfg: Vec<String>,
-	/// Which of the module's `use`s it is, and which of that `use`'s entries.
-	pub(crate) at: (usize, usize),
 }
 
 /// What a module declares and brings in, read from its own items (not those of its functions'
@@ -183,22 +154,6 @@ impl ModuleScope {
 			}
 		}
 		reexports
-	}
-}
-
-/// An item's visibility and attributes, whatever kind of item it is.
-trait HasVisibilityAndAttrs {
-	fn visibility_node(&self) -> Option<ast::Visibility>;
-	fn attr_nodes(&self) -> Vec<ast::Attr>;
-}
-
-impl<T: HasVisibility + HasAttrs> HasVisibilityAndAttrs for T {
-	fn visibility_node(&self) -> Option<ast::Visibility> {
-		self.visibility()
-	}
-
-	fn attr_nodes(&self) -> Vec<ast::Attr> {
-		self.attrs().collect()
 	}
 }
 

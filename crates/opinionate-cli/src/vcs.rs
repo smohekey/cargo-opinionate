@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
-use cap_std::{ambient_authority, fs::Dir};
 use gitana_config::GitConfigSource;
 use gitana_file_store_local::{CapWorkDir, WorktreeFileStore};
 use gitana_object::{HashAlgorithm, Sha1, Sha256};
@@ -17,7 +16,7 @@ use gitana_worktree::{Index, OutsideAttributes, Status, WorkTree};
 
 use opinionate::{Member, Workspace};
 
-use super::VcsState;
+use super::{Folders, VcsState};
 
 /// The state of the git repository holding `workspace`, if there is one, and the warnings git would
 /// print while reading its status (about its submodules' `.gitmodules`, say).
@@ -53,24 +52,6 @@ async fn read(root: &Path, written: &[PathBuf]) -> Result<(VcsState, Vec<String>
 	match object_format(&layout, &folders).await? {
 		Format::Sha256 => status::<Sha256>(layout, top, folders, root, written).await,
 		Format::Sha1 => status::<Sha1>(layout, top, folders, root, written).await,
-	}
-}
-
-/// A repository's folders, opened once.
-struct Folders {
-	common: Dir,
-	git: Dir,
-	work: Dir,
-}
-
-impl Folders {
-	/// The folders of the repository `layout` describes, checked out at `work`.
-	fn open(layout: &RepositoryLayout, work: &Path) -> Result<Self> {
-		Ok(Self {
-			common: open(&layout.common_dir)?,
-			git: open(&layout.git_dir)?,
-			work: open(work)?,
-		})
 	}
 }
 
@@ -298,11 +279,6 @@ fn gitlinks<H: HashAlgorithm>(index: &Index<H>) -> Vec<String> {
 		.filter(|entry| entry.mode & 0o170000 == 0o160000)
 		.map(|entry| String::from_utf8_lossy(entry.path.as_bytes()).into_owned())
 		.collect()
-}
-
-fn open(path: &Path) -> Result<Dir> {
-	Dir::open_ambient_dir(path, ambient_authority())
-		.with_context(|| format!("couldn't open {}", path.display()))
 }
 
 /// `path` relative to `base`, both absolute, as `/`-separated text (`..` to go up).

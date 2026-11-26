@@ -4,10 +4,14 @@
 //! alongside its own.
 
 mod ancillary_types;
+mod context;
 mod crate_types;
+mod declared_item;
 mod dependency_spec;
 mod foreign_reexports;
+mod grouped;
 mod grouped_imports;
+mod has_visibility_and_attrs;
 mod inherit_workspace_package;
 mod item_visibility;
 mod lint_level;
@@ -15,6 +19,7 @@ mod module_scope;
 mod one_type_per_file;
 mod parent_reexports;
 mod prefixed_imports;
+mod reexport;
 mod reexported_paths;
 mod required_clippy_lints;
 mod source_paths;
@@ -24,6 +29,7 @@ mod type_named_files;
 mod unit_kind;
 mod use_entry;
 mod versioned_internal_dependencies;
+mod walk;
 mod wiring_only_mod_rs;
 mod workspace_dependencies;
 mod workspace_lints;
@@ -41,19 +47,23 @@ pub use self::{
 	workspace_lints::WorkspaceLints,
 };
 pub(crate) use self::{
+	context::{Context, Site, SiteKind},
 	crate_types::{CrateTypes, Placement, Why, snake_case},
+	declared_item::DeclaredItem,
 	dependency_spec::{DependencySpec, workspace_entry},
+	grouped::Grouped,
+	has_visibility_and_attrs::HasVisibilityAndAttrs,
 	item_visibility::ItemVisibility,
 	lint_level::LintLevel,
-	module_scope::{DeclaredItem, ModuleScope, Reexport, same_cfg},
+	module_scope::{ModuleScope, same_cfg},
+	reexport::Reexport,
 	source_paths::{
 		block_scope, block_uses, child_named, declaring, leading_colons, resolve, resolve_written,
 		segments, walk, written_paths,
 	},
 	source_support::{
-		Site, SiteKind, after_line, byte_range, has_comment, indent_at, is_external, is_within,
-		leaf_text, line_range, prefix_text, publicly_reachable, scopes, sites, source_diagnostic,
-		trailing_comment, use_range,
+		after_line, byte_range, has_comment, indent_at, is_external, is_within, leaf_text, line_range,
+		prefix_text, publicly_reachable, scopes, sites, source_diagnostic, trailing_comment, use_range,
 	},
 	toml_support::{
 		dependency_tables, entry_span, inherited, inherits, new_table, normalize, position_after,
@@ -61,6 +71,7 @@ pub(crate) use self::{
 	},
 	unit_kind::{UnitKind, is_mod_rs},
 	use_entry::{UseEntry, entries, segment_text},
+	walk::Walk,
 };
 
 /// The `house` ruleset, with every house rule.
