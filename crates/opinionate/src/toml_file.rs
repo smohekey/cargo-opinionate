@@ -80,6 +80,26 @@ impl TomlFile {
 	pub fn edit(&self, change: impl FnOnce(&mut DocumentMut)) -> Option<Edit> {
 		let mut document = self.document.clone().into_mut();
 		change(&mut document);
-		Edit::between(&self.path, self.text(), &document.to_string())
+		let old = self.text();
+		let mut new = document.to_string();
+		// toml_edit can emit LF even when the original used CRLF. Restore the original line
+		// endings before calculating byte offsets so an edit doesn't rewrite untouched lines.
+		if old.contains("\r\n")
+			&& old
+				.split_inclusive('\n')
+				.all(|line| !line.ends_with('\n') || line.ends_with("\r\n"))
+		{
+			let mut crlf = String::with_capacity(new.len());
+			for line in new.split_inclusive('\n') {
+				if let Some(text) = line.strip_suffix('\n').filter(|text| !text.ends_with('\r')) {
+					crlf.push_str(text);
+					crlf.push_str("\r\n");
+				} else {
+					crlf.push_str(line);
+				}
+			}
+			new = crlf;
+		}
+		Edit::between(&self.path, old, &new)
 	}
 }

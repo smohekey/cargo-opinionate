@@ -815,11 +815,11 @@ fn copy_tree(from: &Path, to: &Path) {
 #[test]
 fn fix_treats_a_workspace_the_repository_ignores_as_outside_version_control() {
 	let dir = DirRoot::mutable_temp().unwrap();
-	let top = root(&dir).canonicalize().unwrap();
+	let top = root(&dir);
 	fs::write(top.join(".gitignore"), "/ignored/\n").unwrap();
-	git(&top, &["init", "-q"]);
-	git(&top, &["add", "-A"]);
-	git(&top, &["commit", "-q", "-m", "top"]);
+	git(top, &["init", "-q"]);
+	git(top, &["add", "-A"]);
+	git(top, &["commit", "-q", "-m", "top"]);
 	fs::write(top.join("notes.txt"), "uncommitted\n").unwrap();
 	let workspace = top.join("ignored/ws");
 	copy_tree(
@@ -829,14 +829,14 @@ fn fix_treats_a_workspace_the_repository_ignores_as_outside_version_control() {
 	let manifest = workspace.join("crates/a/Cargo.toml");
 	let before = fs::read_to_string(&manifest).unwrap();
 	let args = ["fix", "--manifest-path", "ignored/ws/Cargo.toml"];
-	opinionate(&top, &args).assert().code(2).stderr_eq(str![[r#"
+	opinionate(top, &args).assert().code(2).stderr_eq(str![[r#"
 error: the git repository at [ROOT] ignores the workspace at [ROOT]/ignored/ws
  |
  = note: `fix` rewrites files, so it wants them in version control first; pass `--allow-no-vcs` to fix anyway
 
 "#]]);
 	assert_eq!(fs::read_to_string(&manifest).unwrap(), before);
-	opinionate(&top, &[&args[..], &["--allow-no-vcs"]].concat())
+	opinionate(top, &[&args[..], &["--allow-no-vcs"]].concat())
 		.assert()
 		.success();
 	assert!(
@@ -1208,4 +1208,18 @@ error: the work tree has uncommitted changes
 
 "#]]);
 	assert_eq!(manifest_of_a(&dir), before);
+}
+
+#[test]
+fn fix_preserves_crlf_in_toml_manifests() {
+	let dir = workspace("inherit-workspace-package");
+	let manifest = root(&dir).join("crates/a/Cargo.toml");
+	let before = manifest_of_a(&dir).replace('\n', "\r\n");
+	fs::write(&manifest, &before).unwrap();
+	opinionate(root(&dir), &["fix", "--allow-no-vcs"])
+		.assert()
+		.success();
+	let expected = before.replace("edition = \"2024\"", "edition.workspace = true");
+	assert_ne!(before, expected);
+	assert_eq!(fs::read_to_string(manifest).unwrap(), expected);
 }

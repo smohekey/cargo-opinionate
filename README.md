@@ -27,8 +27,9 @@ Repeat that command with the desired published version to update the installed t
 
 Running `check` and `rules` requires Cargo to load workspaces. By default, `fix` also needs
 `git` on `PATH` to inspect the work tree before writing. Source fixes use rustfmt, supplied by
-`rustup component add rustfmt` when using rustup. The current validation is on macOS with
-Git 2.55.0; the cross-platform release checks and crates.io installation checks are still pending.
+`rustup component add rustfmt` when using rustup. CI tests and rehearses package installation on
+Linux x86-64, macOS ARM64, and Windows x86-64. Git 2.39.5 also passed the Linux ARM64 rehearsal.
+Installation from crates.io will be verified after publication.
 
 ## Usage
 
