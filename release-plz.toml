@@ -1,6 +1,4 @@
 [workspace]
-# The manual dispatch approves the commit, including the bootstrap release from PR #1.
-release_always = true
 git_tag_name = "{{ package }}-v{{ version }}"
 git_release_enable = false
 
@@ -8,8 +6,6 @@ git_release_enable = false
 name = "cargo-opinionate"
 changelog_path = "CHANGELOG.md"
 git_release_enable = true
-git_release_draft = true
-git_release_latest = false
 
 [[package]]
 name = "xtask"
