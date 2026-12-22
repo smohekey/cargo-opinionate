@@ -44,7 +44,7 @@ pub(crate) fn state(workspace: &Workspace) -> Result<(VcsState, Vec<String>)> {
 	let count = workspace.members().len() + 1;
 	let state = if ignored.len() == count {
 		VcsState::Ignored {
-			repository: display_path(top.as_os_str().as_encoded_bytes()),
+			repository: top.display().to_string(),
 		}
 	} else if !outside.is_empty() || !nested.is_empty() || !ignored.is_empty() {
 		VcsState::OutsideWorkTree {
@@ -101,12 +101,16 @@ fn relative(path: &Path, base: &Path) -> String {
 	let path: Vec<_> = path.components().collect();
 	let base: Vec<_> = base.components().collect();
 	let common = path.iter().zip(&base).take_while(|(a, b)| a == b).count();
-	let relative: PathBuf = std::iter::repeat_n(std::ffi::OsStr::new(".."), base.len() - common)
-		.chain(path[common..].iter().map(|component| component.as_os_str()))
+	let parts: Vec<_> = std::iter::repeat_n("..".into(), base.len() - common)
+		.chain(
+			path[common..]
+				.iter()
+				.map(|part| display_path(part.as_os_str().as_encoded_bytes())),
+		)
 		.collect();
-	if relative.as_os_str().is_empty() {
+	if parts.is_empty() {
 		".".into()
 	} else {
-		display_path(relative.as_os_str().as_encoded_bytes())
+		parts.join("/")
 	}
 }

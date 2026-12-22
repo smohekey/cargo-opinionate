@@ -38,6 +38,9 @@ fn root(dir: &DirRoot) -> &Path {
 fn opinionate(dir: &Path, args: &[&str]) -> Command {
 	let mut redactions = Redactions::new();
 	redactions.insert("[ROOT]", dir.to_path_buf()).unwrap();
+	if let Ok(canonical) = dir.canonicalize() {
+		redactions.insert("[ROOT]", canonical).unwrap();
+	}
 	Command::new(snapbox::cargo_bin!("cargo-opinionate"))
 		.with_assert(assert().redact_with(redactions))
 		.arg("opinionate")
@@ -45,7 +48,14 @@ fn opinionate(dir: &Path, args: &[&str]) -> Command {
 		.current_dir(dir)
 		.env("NO_COLOR", "1")
 		.env("GIT_CONFIG_NOSYSTEM", "1")
-		.env("GIT_CONFIG_GLOBAL", "/dev/null")
+		.env("GIT_CONFIG_GLOBAL", empty_git_config())
+}
+
+fn empty_git_config() -> &'static Path {
+	Path::new(concat!(
+		env!("CARGO_MANIFEST_DIR"),
+		"/tests/fixtures/empty.gitconfig"
+	))
 }
 
 fn expected(case: &str, name: &str) -> Data {
@@ -395,11 +405,7 @@ fn json_output_is_rustc_diagnostics() {
 	for diagnostic in &diagnostics {
 		let code = diagnostic.code.as_ref().unwrap();
 		assert_eq!(code.code, "house::workspace-dependencies");
-		assert!(
-			diagnostic.spans[0]
-				.file_name
-				.ends_with("crates/a/Cargo.toml")
-		);
+		assert!(Path::new(&diagnostic.spans[0].file_name).ends_with("crates/a/Cargo.toml"));
 		let suggestion = diagnostic
 			.children
 			.iter()
@@ -421,11 +427,13 @@ fn git(dir: &Path, args: &[&str]) {
 			"commit.gpgsign=false",
 			"-c",
 			"init.defaultBranch=main",
+			"-c",
+			"core.autocrlf=false",
 		])
 		.args(args)
 		.current_dir(dir)
 		.env("GIT_CONFIG_NOSYSTEM", "1")
-		.env("GIT_CONFIG_GLOBAL", "/dev/null")
+		.env("GIT_CONFIG_GLOBAL", empty_git_config())
 		.status()
 		.unwrap();
 	assert!(status.success(), "git {args:?} failed");
@@ -1110,7 +1118,6 @@ error: the work tree has uncommitted changes
 	assert_eq!(manifest_of_a(&dir), before);
 }
 
-#[cfg(unix)]
 #[test]
 fn check_and_rules_work_without_git_but_fix_reports_the_missing_program() {
 	let dir = committed("inherit-workspace-package");
@@ -1121,7 +1128,13 @@ fn check_and_rules_work_without_git_but_fix_reports_the_missing_program() {
 		opinionate(root(&dir), args)
 			.env("PATH", root(&tools))
 			.env("CARGO", cargo)
-			.env("RUSTC", cargo.parent().unwrap().join("rustc"))
+			.env(
+				"RUSTC",
+				cargo
+					.parent()
+					.unwrap()
+					.join(format!("rustc{}", std::env::consts::EXE_SUFFIX)),
+			)
 	};
 	run(&["check"]).assert().success();
 	run(&["rules"]).assert().success();
@@ -1139,19 +1152,27 @@ error: couldn't read the git status of the work tree
 	assert!(manifest_of_a(&dir).contains("edition.workspace = true"));
 }
 
-#[cfg(unix)]
 #[test]
 fn a_failed_git_process_refuses_to_write_even_with_allow_no_vcs() {
-	use std::os::unix::fs::PermissionsExt;
 	let dir = committed("inherit-workspace-package");
 	let tools = DirRoot::mutable_temp().unwrap();
-	let program = root(&tools).join("git");
+	let program = root(&tools).join(format!("git{}", std::env::consts::EXE_SUFFIX));
+	let fixture = root(&tools).join("failing_git.rs");
 	fs::write(
-		&program,
-		"#!/bin/sh\nprintf 'Git unavailable for this test\\n' >&2\nexit 42\n",
+		&fixture,
+		r#"fn main() {
+		eprintln!("Git unavailable for this test");
+		std::process::exit(42);
+	}"#,
 	)
 	.unwrap();
-	fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+	let status = StdCommand::new(std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()))
+		.arg(&fixture)
+		.arg("-o")
+		.arg(&program)
+		.status()
+		.unwrap();
+	assert!(status.success());
 	let path = std::env::join_paths(
 		std::iter::once(root(&tools).to_path_buf())
 			.chain(std::env::split_paths(&std::env::var_os("PATH").unwrap())),
@@ -1167,6 +1188,24 @@ error: couldn't read the git status of the work tree
 ...
  = note: git rev-parse failed ([..]): Git unavailable for this test
 ...
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+}
+
+#[test]
+fn fix_reports_unicode_paths_with_spaces() {
+	let dir = committed("inherit-workspace-package");
+	fs::write(root(&dir).join("café draft.txt"), "draft\n").unwrap();
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix"])
+		.with_assert(assert().normalize_paths(false))
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: the work tree has uncommitted changes
+...
+ = note: changed: ?? "caf\xc3\xa9 draft.txt"
+
 "#]]);
 	assert_eq!(manifest_of_a(&dir), before);
 }

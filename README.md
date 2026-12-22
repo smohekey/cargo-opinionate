@@ -169,6 +169,15 @@ Licensed under either of
 
 at your option.
 
+### Verifying release packages
+
+Run `cargo test --workspace --locked` and `cargo xtask verify-release` from a clean checkout.
+The second command builds and installs the four extracted package archives into a temporary
+directory, compiles the library examples, and exercises the installed command. Its report is
+written to `target/release-verification/report.txt`. Use `--offline` with an already populated
+Cargo cache or `--allow-dirty` for a development run. Installation from crates.io is checked
+separately once the packages are published.
+
 ### Contribution
 
 Unless you explicitly state otherwise, any contribution intentionally submitted
