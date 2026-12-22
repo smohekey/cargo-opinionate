@@ -1,9 +1,13 @@
 [package]
 categories = ["command-line-utilities", "development-tools::cargo-plugins"]
 description = "An opinionated linter for rust."
+documentation = "https://github.com/smohekey/cargo-opinionate#readme"
 edition.workspace = true
+include.workspace = true
+keywords.workspace = true
 license.workspace = true
 name = "cargo-opinionate"
+readme = "../../README.md"
 repository.workspace = true
 rust-version.workspace = true
 version.workspace = true

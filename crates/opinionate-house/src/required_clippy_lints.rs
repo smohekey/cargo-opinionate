@@ -31,8 +31,8 @@ const ASYNC_TRAIT: &str = "async_trait::async_trait";
 /// and its clippy.toml disallows `async_trait::async_trait`. Turning on a lint can report new
 /// warnings, so the fixes are unsafe.
 ///
-/// Whether a lint is on is worked out as rustc does from the levels cargo hands it: see
-/// [`effective`].
+/// Whether a lint is on is worked out as rustc does from the levels Cargo supplies, respecting
+/// priorities, lint groups and `forbid`.
 pub struct RequiredClippyLints;
 
 impl Rule for RequiredClippyLints {

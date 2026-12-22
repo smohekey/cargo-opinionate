@@ -1,8 +1,13 @@
 [package]
+categories = ["development-tools"]
 description = "The house ruleset for cargo-opinionate, an opinionated linter for rust."
+documentation = "https://docs.rs/opinionate-house"
 edition.workspace = true
+include.workspace = true
+keywords.workspace = true
 license.workspace = true
 name = "opinionate-house"
+readme = "README.md"
 repository.workspace = true
 rust-version.workspace = true
 version.workspace = true

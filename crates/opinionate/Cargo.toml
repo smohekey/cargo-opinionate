@@ -1,8 +1,13 @@
 [package]
+categories = ["development-tools"]
 description = "Framework behind cargo-opinionate, an opinionated linter for rust: rules, diagnostics, fixes and config."
+documentation = "https://docs.rs/opinionate"
 edition.workspace = true
+include.workspace = true
+keywords.workspace = true
 license.workspace = true
 name = "opinionate"
+readme = "README.md"
 repository.workspace = true
 rust-version.workspace = true
 version.workspace = true

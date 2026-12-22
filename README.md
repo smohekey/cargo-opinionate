@@ -5,14 +5,30 @@ An opinionated linter for rust.
 ## Installation
 
 `cargo-opinionate` is a cargo subcommand: once the `cargo-opinionate` binary is on your `PATH`,
-cargo runs it as `cargo opinionate`. Install it from a checkout with:
+cargo runs it as `cargo opinionate`. Build it with Rust and Cargo 1.99 or newer. Install it
+from the repository root with:
 
 ```sh
-cargo install --path crates/cargo-opinionate
+cargo install --locked --path crates/cargo-opinionate
 ```
 
-It isn't on crates.io yet. `check` and `rules` require Cargo; `fix` also uses the installed Git
-to check the work tree before writing. Source fixes use rustfmt.
+Make sure Cargo's installation bin directory (normally `~/.cargo/bin`) is on `PATH` in the
+environment running the command, including agent sessions. Repeat the checkout command after
+updating the checkout to install a newer build.
+
+The first crates.io release is being prepared; it has not been published yet. After `0.1.0`
+is published, the pinned installation command will be:
+
+```sh
+cargo install --locked cargo-opinionate --version 0.1.0
+```
+
+Repeat that command with the desired published version to update the installed tool.
+
+Running `check` and `rules` requires Cargo to load workspaces. By default, `fix` also needs
+`git` on `PATH` to inspect the work tree before writing. Source fixes use rustfmt, supplied by
+`rustup component add rustfmt` when using rustup. The current validation is on macOS with
+Git 2.55.0; the cross-platform release checks and crates.io installation checks are still pending.
 
 ## Usage
 
@@ -22,8 +38,12 @@ cargo opinionate fix     # apply the fixes that keep behaviour the same, then re
 cargo opinionate rules   # list the rules and the level each runs at
 ```
 
-`check` exits with 1 when a finding is at `deny`, and with 2 when the workspace, its config or its
-Rust source can't be read. `--message-format json` writes rustc's diagnostic JSON to stdout instead of text.
+`check` and `fix` exit with 0 when no deny-level findings remain, including when they report
+warnings; 1 when a finding is at `deny`; and 2 when a workspace, configuration, source, usage or
+fix-protection error prevents completion. All house rules default to warnings.
+
+`cargo opinionate check --message-format json` writes rustc-style diagnostic JSON to stdout.
+Progress, summaries, operational warnings and errors go to stderr, including in JSON mode.
 
 Each fix is either safe, keeping the build and its behaviour the same, or unsafe: inheriting a
 different edition, say, or turning on lints that may report new warnings. `fix` applies the safe
@@ -108,6 +128,11 @@ reason = "The prelude gathers the common items in one place on purpose."
 An unknown key or rule, or an exception without a reason, is an error; an exception that no longer
 matches anything is reported, so stale ones don't linger.
 
+For CI, commit `opinionate.toml` with the rules you want enforced set to `deny`, then run
+`cargo opinionate check`. The `house::workspace-lints` setting above makes that rule fail the
+check when it reports a finding. Warning-only findings leave the exit code at 0. Record
+deliberate exceptions with reasons rather than relying on an agent's local settings.
+
 ## Your own rules
 
 The rules are plain Rust: a rule implements `opinionate::Rule`, rules are grouped into an
@@ -121,7 +146,10 @@ fn main() -> std::process::ExitCode {
 
 A rule about Rust source reads `Workspace::sources()`: each target's crate, its modules as rustc
 finds them, and their files, parsed with rust-analyzer's parser. `opinionate` re-exports the exact
-version it uses as `opinionate::syntax`, so a ruleset always builds against the same one.
+version it uses (`0.0.364`) as `opinionate::syntax`, so a ruleset always builds against the same
+one. Custom source rules should use that re-export instead of a separate parser dependency.
+Upgrading the parser is a breaking framework change, even if the framework's own types stay
+the same.
 
 The workspace's crates:
 
