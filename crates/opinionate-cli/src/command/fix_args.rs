@@ -7,8 +7,7 @@ use crate::{DENIED, FAILED, Output, VcsState, WorkspaceArgs, apply, load, vcs};
 /// The most times `fix` checks and fixes again, for fixes that had to wait for another's edits
 /// (several moving dependencies to the same place in the root manifest, say). It stops sooner, as
 /// soon as a round has nothing left to apply. A round reloads the workspace and, when a source rule
-/// runs, reparses its Rust source and checks it again: about a second for gitana's 670 files, in a
-/// release build (measured 2026-11-26).
+/// runs, reparses its Rust source and checks it again.
 const ROUNDS: usize = 100;
 
 /// `cargo opinionate fix`.
@@ -187,8 +186,7 @@ impl FixArgs {
 				))
 			}
 			Ok(_) => Ok(()),
-			// The status couldn't be read, but a dirty tree is allowed anyway, and getting as far as
-			// an error means there is a repository.
+			// Preserve the explicit override even when Git couldn't inspect the repository.
 			Err(_) if self.allow_dirty => Ok(()),
 			Err(error) => Err((
 				"couldn't read the git status of the work tree".into(),

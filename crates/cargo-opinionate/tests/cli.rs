@@ -904,7 +904,7 @@ fn fix_refuses_a_bad_diff_ignore_submodules_as_git_status_does() {
 		.stderr_eq(str![[r#"
 error: couldn't read the git status of the work tree
  |
- = note: bad --ignore-submodules argument: bogus
+ = note: git status failed ([..]): fatal: bad --ignore-submodules argument: bogus
  = note: pass `--allow-dirty` to fix anyway
 
 "#]]);
@@ -916,32 +916,257 @@ error: couldn't read the git status of the work tree
 }
 
 #[test]
-fn fix_refuses_a_sparse_index() {
+fn fix_supports_sparse_indexes_and_refuses_dirty_sparse_checkouts() {
+	for dirty in [false, true] {
+		let dir = committed("inherit-workspace-package");
+		fs::create_dir_all(root(&dir).join("docs")).unwrap();
+		fs::write(root(&dir).join("docs/notes.md"), "notes\n").unwrap();
+		git(root(&dir), &["add", "-A"]);
+		git(root(&dir), &["commit", "-q", "-m", "docs"]);
+		git(
+			root(&dir),
+			&[
+				"sparse-checkout",
+				"set",
+				"--cone",
+				"--sparse-index",
+				"crates",
+			],
+		);
+		let before = manifest_of_a(&dir);
+		if dirty {
+			fs::write(root(&dir).join("crates/b/src/lib.rs"), "// draft\n").unwrap();
+			opinionate(root(&dir), &["fix"])
+				.assert()
+				.code(2)
+				.stderr_eq(str![[r#"
+...
+error: the work tree has uncommitted changes
+...
+"#]]);
+			assert_eq!(manifest_of_a(&dir), before);
+		} else {
+			opinionate(root(&dir), &["fix"]).assert().success();
+			assert!(manifest_of_a(&dir).contains("edition.workspace = true"));
+		}
+	}
+}
+
+#[test]
+fn fix_refuses_staged_changes_even_with_a_clean_working_directory() {
 	let dir = committed("inherit-workspace-package");
-	fs::create_dir_all(root(&dir).join("docs")).unwrap();
-	fs::write(root(&dir).join("docs/notes.md"), "notes\n").unwrap();
-	git(root(&dir), &["add", "-A"]);
-	git(root(&dir), &["commit", "-q", "-m", "docs"]);
-	git(
-		root(&dir),
-		&[
-			"sparse-checkout",
-			"set",
-			"--cone",
-			"--sparse-index",
-			"crates",
-		],
-	);
+	fs::write(root(&dir).join("crates/b/src/lib.rs"), "// staged\n").unwrap();
+	git(root(&dir), &["add", "crates/b/src/lib.rs"]);
 	let before = manifest_of_a(&dir);
 	opinionate(root(&dir), &["fix"])
 		.assert()
 		.code(2)
 		.stderr_eq(str![[r#"
-error: couldn't read the git status of the work tree
- |
- = note: the index is a sparse index, which gitana's status can't read yet
- = note: pass `--allow-dirty` to fix anyway
+error: the work tree has uncommitted changes
+...
+ = note: changed: M  crates/b/src/lib.rs
 
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+}
+
+#[test]
+fn fix_reports_staged_renames() {
+	let dir = committed("inherit-workspace-package");
+	fs::write(root(&dir).join("original.txt"), "tracked\n").unwrap();
+	git(root(&dir), &["add", "original.txt"]);
+	git(root(&dir), &["commit", "-q", "-m", "note"]);
+	git(root(&dir), &["mv", "original.txt", "renamed note.txt"]);
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: the work tree has uncommitted changes
+...
+ = note: changed: R  original.txt -> "renamed note.txt"
+
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+}
+
+#[test]
+fn fix_reports_untracked_files_even_when_git_status_hides_them() {
+	let dir = committed("inherit-workspace-package");
+	git(root(&dir), &["config", "status.showUntrackedFiles", "no"]);
+	git(root(&dir), &["config", "color.status", "always"]);
+	fs::write(root(&dir).join("draft.txt"), "draft\n").unwrap();
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: the work tree has uncommitted changes
+...
+ = note: changed: ?? draft.txt
+
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+}
+
+#[test]
+fn fix_uses_the_workspace_repository_and_index_despite_inherited_git_variables() {
+	let dir = committed("inherit-workspace-package");
+	let other = committed("clean");
+	fs::write(root(&dir).join("crates/b/src/lib.rs"), "// staged\n").unwrap();
+	git(root(&dir), &["add", "crates/b/src/lib.rs"]);
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix"])
+		.env("GIT_DIR", root(&other).join(".git"))
+		.env("GIT_WORK_TREE", root(&other))
+		.env("GIT_INDEX_FILE", root(&other).join(".git/index"))
+		.env("GIT_CEILING_DIRECTORIES", root(&dir).join("crates"))
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: the work tree has uncommitted changes
+...
+ = note: changed: M  crates/b/src/lib.rs
+
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+}
+
+#[test]
+fn fix_supports_linked_worktrees() {
+	let dir = DirRoot::mutable_temp().unwrap();
+	let repository = root(&dir).join("repository");
+	let linked = root(&dir).join("linked");
+	copy_tree(
+		&Path::new(FIXTURES).join("inherit-workspace-package/in"),
+		&repository,
+	);
+	git(&repository, &["init", "-q"]);
+	git(&repository, &["add", "-A"]);
+	git(&repository, &["commit", "-q", "-m", "fixture"]);
+	git(
+		&repository,
+		&[
+			"worktree",
+			"add",
+			"--detach",
+			"-q",
+			linked.to_str().unwrap(),
+		],
+	);
+	assert!(linked.join(".git").is_file());
+	opinionate(&linked, &["fix"]).assert().success();
+	assert!(fixed(&linked.join("crates/a/Cargo.toml")));
+	assert!(!fixed(&repository.join("crates/a/Cargo.toml")));
+}
+
+#[test]
+fn fix_supports_sha256_repositories() {
+	let dir = workspace("inherit-workspace-package");
+	git(root(&dir), &["init", "-q", "--object-format=sha256"]);
+	git(root(&dir), &["add", "-A"]);
+	git(root(&dir), &["commit", "-q", "-m", "fixture"]);
+	opinionate(root(&dir), &["fix"]).assert().success();
+	assert!(manifest_of_a(&dir).contains("edition.workspace = true"));
+}
+
+#[test]
+fn a_corrupt_git_file_is_not_treated_as_no_version_control() {
+	let dir = workspace("inherit-workspace-package");
+	fs::write(root(&dir).join(".git"), "gitdir: missing\n").unwrap();
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix", "--allow-no-vcs"])
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: couldn't read the git status of the work tree
+...
+ = note: git rev-parse failed ([..]): [..]
+...
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+}
+
+#[cfg(unix)]
+#[test]
+fn fix_quotes_control_characters_in_filenames() {
+	let dir = committed("inherit-workspace-package");
+	let name = "note\t\n.txt";
+	fs::write(root(&dir).join(name), "tracked\n").unwrap();
+	git(root(&dir), &["add", "-A"]);
+	git(root(&dir), &["commit", "-q", "-m", "odd filename"]);
+	fs::write(root(&dir).join(name), "modified\n").unwrap();
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix"])
+		.with_assert(assert().normalize_paths(false))
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: the work tree has uncommitted changes
+...
+ = note: changed:  M "note\t\n.txt"
+
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+}
+
+#[cfg(unix)]
+#[test]
+fn check_and_rules_work_without_git_but_fix_reports_the_missing_program() {
+	let dir = committed("inherit-workspace-package");
+	let tools = DirRoot::mutable_temp().unwrap();
+	// Cargo and rustc remain available by absolute path; this PATH contains no Git or rustup shims.
+	let cargo = Path::new(env!("CARGO"));
+	let run = |args: &[&str]| {
+		opinionate(root(&dir), args)
+			.env("PATH", root(&tools))
+			.env("CARGO", cargo)
+			.env("RUSTC", cargo.parent().unwrap().join("rustc"))
+	};
+	run(&["check"]).assert().success();
+	run(&["rules"]).assert().success();
+	let before = manifest_of_a(&dir);
+	run(&["fix"]).assert().code(2).stderr_eq(str![[r#"
+error: couldn't read the git status of the work tree
+...
+ = note: couldn't run Git; install Git and make sure `git` is on PATH: [..]
+...
+"#]]);
+	assert_eq!(manifest_of_a(&dir), before);
+	run(&["fix", "--allow-dirty", "--allow-no-vcs"])
+		.assert()
+		.success();
+	assert!(manifest_of_a(&dir).contains("edition.workspace = true"));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_failed_git_process_refuses_to_write_even_with_allow_no_vcs() {
+	use std::os::unix::fs::PermissionsExt;
+	let dir = committed("inherit-workspace-package");
+	let tools = DirRoot::mutable_temp().unwrap();
+	let program = root(&tools).join("git");
+	fs::write(
+		&program,
+		"#!/bin/sh\nprintf 'Git unavailable for this test\\n' >&2\nexit 42\n",
+	)
+	.unwrap();
+	fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+	let path = std::env::join_paths(
+		std::iter::once(root(&tools).to_path_buf())
+			.chain(std::env::split_paths(&std::env::var_os("PATH").unwrap())),
+	)
+	.unwrap();
+	let before = manifest_of_a(&dir);
+	opinionate(root(&dir), &["fix", "--allow-no-vcs"])
+		.env("PATH", path)
+		.assert()
+		.code(2)
+		.stderr_eq(str![[r#"
+error: couldn't read the git status of the work tree
+...
+ = note: git rev-parse failed ([..]): Git unavailable for this test
+...
 "#]]);
 	assert_eq!(manifest_of_a(&dir), before);
 }

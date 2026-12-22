@@ -11,8 +11,8 @@ cargo runs it as `cargo opinionate`. Install it from a checkout with:
 cargo install --path crates/cargo-opinionate
 ```
 
-It isn't on crates.io: it reads git status with [gitana](https://github.com/smohekey/gitana)'s
-libraries, which are taken from git.
+It isn't on crates.io yet. `check` and `rules` require Cargo; `fix` also uses the installed Git
+to check the work tree before writing. Source fixes use rustfmt.
 
 ## Usage
 
@@ -31,7 +31,8 @@ ones, and `fix --unsafe-fixes` the unsafe ones too. It then formats the Rust fil
 only those, as `cargo fmt` would (`$RUSTFMT` names the rustfmt to run). `fix` rewrites files, so it
 refuses a work tree with uncommitted changes (`--allow-dirty`) or one outside version control
 (`--allow-no-vcs`). It counts changes as `git status` does, inside submodules too, with their
-ignore settings.
+ignore settings. Sparse indexes are supported when the installed Git supports them. Git variables
+that redirect the repository or index are ignored so the check covers the workspace on disk.
 
 ## Rules
 

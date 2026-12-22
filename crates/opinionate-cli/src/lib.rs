@@ -11,7 +11,6 @@
 mod apply;
 mod cargo;
 mod command;
-mod folders;
 mod message_format;
 mod output;
 mod rustfmt;
@@ -28,7 +27,6 @@ use opinionate::{Config, Error, Linter, Ruleset, Workspace};
 use self::cargo::{Cargo, Command};
 pub(crate) use self::{
 	command::{CheckArgs, FixArgs, RulesArgs},
-	folders::Folders,
 	message_format::MessageFormat,
 	output::Output,
 	rustfmt::format_files,

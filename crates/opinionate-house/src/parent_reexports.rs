@@ -194,9 +194,10 @@ fn check_parent(
 						.entries
 						.iter()
 						.any(|entry| entry.bound() == Some(name))
-			}) || missing.iter().enumerate().any(|(other_at, other)| {
-			other_at != at && other.item.name == name && !apart(&other.cfg, &this.cfg)
-		})
+			})
+			|| missing.iter().enumerate().any(|(other_at, other)| {
+				other_at != at && other.item.name == name && !apart(&other.cfg, &this.cfg)
+			})
 	};
 	let public_parent = publicly_reachable(source, parent);
 	// The fixable ones, grouped by child, visibility and `cfg`: each group is one re-export.
@@ -341,10 +342,11 @@ fn reexport_fix(
 								&& reexport.child == child
 								&& reexport.item.is_some()
 						})
-				}) && scope_use
-			.item
-			.use_tree()
-			.is_some_and(|tree| !has_comment(tree.syntax()))
+				})
+			&& scope_use
+				.item
+				.use_tree()
+				.is_some_and(|tree| !has_comment(tree.syntax()))
 	});
 	if let Some((_, scope_use)) = existing {
 		let use_tree = scope_use.item.use_tree()?;
