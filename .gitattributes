@@ -1,0 +1,2 @@
+# Keep fixture spans and packaged text consistent across runner checkouts.
+* text=auto eol=lf

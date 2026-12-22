@@ -5,12 +5,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -36,16 +37,60 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo run --locked -p cargo-opinionate -- opinionate check
 
-  test:
-    name: test
+  docs:
+    name: rustdoc
     runs-on: ubuntu-latest
+    env:
+      RUSTDOCFLAGS: "-D warnings"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --workspace
+      - run: cargo doc --workspace --no-deps --locked
+
+  test:
+    name: tests and release archives (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-latest
+          - platform: macos-arm64
+            runner: namespace-profile-macos-arm64
+          - platform: windows
+            runner: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Confirm Namespace macOS runner architecture
+        if: matrix.platform == 'macos-arm64'
+        shell: bash
+        run: test "$(uname -s)/$(uname -m)" = Darwin/arm64
+      - name: Test workspace
+        shell: bash
+        run: |
+          mkdir -p target/release-verification
+          cargo test --workspace --locked 2>&1 | tee target/release-verification/tests.log
+      - name: Verify extracted release archives
+        shell: bash
+        run: cargo xtask verify-release 2>&1 | tee target/release-verification/verification.log
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ matrix.platform }}
+          path: |
+            target/release-verification/*.log
+            target/release-verification/report.txt
 
   msrv:
     name: msrv (1.99.0)
@@ -56,4 +101,4 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # `rust-toolchain.toml` selects `stable`, which would override the toolchain installed above;
       # name the MSRV toolchain explicitly so this job really checks against it.
-      - run: cargo +1.99.0 check --workspace --all-targets
+      - run: cargo +1.99.0 check --workspace --all-targets --locked

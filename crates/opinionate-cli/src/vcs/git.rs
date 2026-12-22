@@ -80,11 +80,12 @@ impl Git {
 			return Ok(None);
 		}
 		let bytes = self.checked(output, "rev-parse")?;
-		let path = path_from_bytes(
-			bytes
-				.strip_suffix(b"\n")
-				.context("Git returned no repository root")?,
-		)?;
+		let path = bytes
+			.strip_suffix(b"\n")
+			.context("Git returned no repository root")?;
+		#[cfg(windows)]
+		let path = path.strip_suffix(b"\r").unwrap_or(path);
+		let path = path_from_bytes(path)?;
 		ensure!(
 			path.is_absolute(),
 			"Git returned a relative repository root"
