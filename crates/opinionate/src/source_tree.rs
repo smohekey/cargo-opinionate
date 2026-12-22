@@ -362,14 +362,14 @@ mod missing;
 				.iter()
 				.find(|source| source.target().is_library() == library)
 				.unwrap();
-			let mut found: Vec<(String, String, bool, Vec<String>, bool)> = source
+			let mut found: Vec<(String, PathBuf, bool, Vec<String>, bool)> = source
 				.modules()
 				.iter()
 				.map(|module| {
 					let file = tree.file_of(module).path();
 					(
 						module.display_path(),
-						file.strip_prefix(&scratch.0).unwrap().display().to_string(),
+						file.strip_prefix(&scratch.0).unwrap().to_path_buf(),
 						module.is_inline(),
 						module.cfg().to_vec(),
 						module.is_test_only(),
@@ -382,7 +382,7 @@ mod missing;
 		let row = |path: &str, file: &str, inline: bool, cfg: &[&str], test_only: bool| {
 			(
 				path.to_owned(),
-				file.to_owned(),
+				PathBuf::from(file),
 				inline,
 				cfg.iter().map(|cfg| (*cfg).to_owned()).collect::<Vec<_>>(),
 				test_only,
