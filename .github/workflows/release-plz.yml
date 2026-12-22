@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Full SHA of the approved commit on main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-plz-publish
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Verify approved commit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch and commit
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo '::error::Dispatch this workflow on main.'
+            exit 1
+          fi
+          if [[ "$GITHUB_SHA" != "$RELEASE_SHA" ]]; then
+            echo '::error::The workflow commit differs from the approved SHA.'
+            exit 1
+          fi
+
+  ci:
+    name: Verify release candidate
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish packages and draft the GitHub Release
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: release
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5
+        with:
+          command: release
+          version: '0.5.0'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

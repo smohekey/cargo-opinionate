@@ -4,32 +4,27 @@ An opinionated linter for rust.
 
 ## Installation
 
-`cargo-opinionate` is a cargo subcommand: once the `cargo-opinionate` binary is on your `PATH`,
-cargo runs it as `cargo opinionate`. Build it with Rust and Cargo 1.99 or newer. Install it
-from the repository root with:
-
-```sh
-cargo install --locked --path crates/cargo-opinionate
-```
-
-Make sure Cargo's installation bin directory (normally `~/.cargo/bin`) is on `PATH` in the
-environment running the command, including agent sessions. Repeat the checkout command after
-updating the checkout to install a newer build.
-
-The first crates.io release is being prepared; it has not been published yet. After `0.1.0`
-is published, the pinned installation command will be:
+Install `cargo-opinionate` 0.1.0 from crates.io with Rust and Cargo 1.99 or newer.
 
 ```sh
 cargo install --locked cargo-opinionate --version 0.1.0
 ```
 
-Repeat that command with the desired published version to update the installed tool.
+Cargo runs the installed binary as `cargo opinionate`. Make sure Cargo's installation bin
+directory (normally `~/.cargo/bin`) is on `PATH` in each environment that runs the command,
+including agent sessions. Run `cargo opinionate --version` to confirm the installed version.
+To update, run the install command with the desired published version.
+
+For development, install from the repository root.
+
+```sh
+cargo install --locked --path crates/cargo-opinionate
+```
 
 Running `check` and `rules` requires Cargo to load workspaces. By default, `fix` also needs
 `git` on `PATH` to inspect the work tree before writing. Source fixes use rustfmt, supplied by
 `rustup component add rustfmt` when using rustup. CI tests and rehearses package installation on
 Linux x86-64, macOS ARM64, and Windows x86-64. Git 2.39.5 also passed the Linux ARM64 rehearsal.
-Installation from crates.io will be verified after publication.
 
 ## Usage
 
